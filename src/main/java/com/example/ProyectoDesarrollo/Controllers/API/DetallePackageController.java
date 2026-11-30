@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.security.Principal;
 
@@ -60,7 +61,11 @@ public class DetallePackageController {
             throw new AuthenticationCredentialsNotFoundException("Debes iniciar sesión para ver el QR");
         }
         DetallePackageResponse dto = service.obtenerPorId(id);
-        byte[] png = qrService.generarPNG(dto.getCodigoQR(), 300, 300);
+        String destino = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/operaciones/paquetes")
+                .queryParam("detalle", dto.getIdPaquete())
+                .build().toUriString();
+        byte[] png = qrService.generarPNG(destino, 300, 300);
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_PNG)
                 .body(png);

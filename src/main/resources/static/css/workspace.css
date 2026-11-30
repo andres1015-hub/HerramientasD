@@ -31,6 +31,8 @@
 .ops-form { display: grid; gap: 20px; }
 .dialog-close { justify-self: end; }
 .qr-result-dialog { width: min(640px, calc(100% - 32px)); overflow-y: auto; }
+.qr-camera-dialog { width: min(640px, calc(100% - 32px)); }
+.qr-camera-video { display: block; width: 100%; max-height: 60svh; margin-top: 20px; border-radius: 8px; background: #15231d; object-fit: contain; }
 .qr-result-dialog .dialog-close { display: block; width: fit-content; margin-left: auto; }
 .qr-result-dialog .eyebrow { margin-top: 8px; }
 .qr-result-type { margin-top: 8px; color: var(--muted); }
