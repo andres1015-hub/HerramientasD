@@ -14,10 +14,13 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Configuration
 @Profile("demo")
 public class DataSeeder {
+    private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
 
     @Bean
     CommandLineRunner initData(UsuarioRepository ur,
@@ -29,7 +32,7 @@ public class DataSeeder {
         return args -> {
             validarPasswordDemo(demoAdminPassword);
 
-            // ---- User: idempotent insert ----
+            // Alta idempotente del usuario de demostración.
             Usuario u;
             if (ur.findByDNI("01234567").isEmpty()) {
                 u = new Usuario();
@@ -40,18 +43,17 @@ public class DataSeeder {
                 u.setEstado(Usuario.Estado.ACTIVO);
                 u.setRol(Usuario.Rol.ADMINISTRADOR);
                 ur.save(u);
-                System.out.println(">>> Usuario insertado");
+                log.info("Usuario de demostración insertado");
             } else {
                 u = ur.findByDNI("01234567").orElseThrow();
                 u.setPassword(encoder.encode(demoAdminPassword));
                 ur.save(u);
-                System.out.println(">>> Usuario ya existe, no se inserta");
+                log.info("La cuenta de demostración ya existe");
             }
 
-            // ---- Packages/details: only if empty ----
+            // Carga paquetes y detalles solo cuando todavía no existen.
             if (dr.count() > 0) {
-                System.out.println(">>> Ya hay datos");
-                System.out.println(">>> Ya hay datos de paquetes, se omite el resto");
+                log.info("Ya existen datos de paquetes; se omite la carga de demostración");
                 return;
             }
 
@@ -74,12 +76,7 @@ public class DataSeeder {
             d.setCantidad(3);
             dr.save(d);
 
-            System.out.println("==================================================");
-            System.out.println(">>> codigoQR:        " + d.getCodigoQR());
-            System.out.println(">>> nombreProducto:  " + d.getNombreProducto());
-            System.out.println(">>> precioUnitario:  " + d.getPrecioUnitario());
-            System.out.println(">>> fechaEmision:    " + d.getFechaEmision());
-            System.out.println("==================================================");
+            log.info("Datos de demostración cargados correctamente");
         };
     }
 

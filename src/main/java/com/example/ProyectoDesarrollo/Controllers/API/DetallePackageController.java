@@ -38,7 +38,7 @@ public class DetallePackageController {
         return ResponseEntity.ok(service.obtenerPorQR(request.getCodigoQR()));
     }
 
-    /** Marca como Recibido el paquete al que pertenece el QR leído (Enviado -> Recibido). */
+
     @PostMapping(value = "/qr/recibir", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER')")
@@ -47,7 +47,7 @@ public class DetallePackageController {
         return paqueteService.cambiarEstado(detalle.getIdPaquete(), Paquete.Estado.Recibido, null);
     }
 
-    /** Igual que POST /qr, para enlaces: acepta el código o la URL completa leída del QR. */
+
     @GetMapping("/qr")
     public DetallePackageResponse consultarQR(@RequestParam("codigo") String codigo) {
         return service.obtenerPorQR(codigo);

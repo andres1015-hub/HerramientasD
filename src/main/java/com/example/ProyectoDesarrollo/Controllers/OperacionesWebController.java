@@ -15,6 +15,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.*;
 import org.springframework.security.access.AccessDeniedException;
@@ -32,6 +34,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.security.Principal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -44,6 +47,8 @@ import java.util.*;
 @RequiredArgsConstructor
 @PreAuthorize("isAuthenticated()")
 public class OperacionesWebController {
+    private static final Logger log = LoggerFactory.getLogger(OperacionesWebController.class);
+
     private final InventarioService inventario;
     private final UsuarioService usuarios;
     private final PaqueteService paquetes;
@@ -290,7 +295,9 @@ public class OperacionesWebController {
                 var detalle = detalles.obtenerPorQR(codigo);
                 return "redirect:/operaciones/qr?codigo=" + URLEncoder.encode(qr.extraerCodigo(detalle.getCodigoQR()), StandardCharsets.UTF_8);
             } finally { reader.dispose(); }
-        } catch (Exception ex) {
+        } catch (IOException | NotFoundException | ChecksumException | FormatException
+                 | IllegalArgumentException | DatosInvalidosException | ResponseStatusException ex) {
+            log.warn("No se pudo procesar una imagen QR");
             flash.addFlashAttribute("errorOperacion", "No se pudo leer un QR válido. Usa una imagen más nítida o ingresa el código manualmente.");
             return "redirect:/operaciones/qr";
         }
