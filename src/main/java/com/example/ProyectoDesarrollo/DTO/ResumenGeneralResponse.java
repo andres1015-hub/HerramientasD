@@ -1,5 +1,6 @@
 package com.example.ProyectoDesarrollo.DTO;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,10 +14,10 @@ public class ResumenGeneralResponse {
     private int productosSinStock;
     private int productosStockBajo;
     private long unidadesEnStock;
-    private double valorInventario;
+    private BigDecimal valorInventario = BigDecimal.ZERO;
     private Map<String, Long> usuariosPorEstado = new LinkedHashMap<>();
     private Map<String, Long> paquetesPorEstado = new LinkedHashMap<>();
-    private double montoPaquetesNoCancelados;
+    private BigDecimal montoPaquetesNoCancelados = BigDecimal.ZERO;
     private List<TopProducto> topProductos = new ArrayList<>();
 
     public int getProductosActivos() { return productosActivos; }
@@ -34,14 +35,14 @@ public class ResumenGeneralResponse {
     public long getUnidadesEnStock() { return unidadesEnStock; }
     public void setUnidadesEnStock(long v) { this.unidadesEnStock = v; }
 
-    public double getValorInventario() { return valorInventario; }
-    public void setValorInventario(double v) { this.valorInventario = v; }
+    public BigDecimal getValorInventario() { return valorInventario; }
+    public void setValorInventario(BigDecimal v) { this.valorInventario = v; }
 
     public Map<String, Long> getUsuariosPorEstado() { return usuariosPorEstado; }
     public Map<String, Long> getPaquetesPorEstado() { return paquetesPorEstado; }
 
-    public double getMontoPaquetesNoCancelados() { return montoPaquetesNoCancelados; }
-    public void setMontoPaquetesNoCancelados(double v) { this.montoPaquetesNoCancelados = v; }
+    public BigDecimal getMontoPaquetesNoCancelados() { return montoPaquetesNoCancelados; }
+    public void setMontoPaquetesNoCancelados(BigDecimal v) { this.montoPaquetesNoCancelados = v; }
 
     public List<TopProducto> getTopProductos() { return topProductos; }
 

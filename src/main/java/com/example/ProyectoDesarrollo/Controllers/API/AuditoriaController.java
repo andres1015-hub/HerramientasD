@@ -14,7 +14,7 @@ import java.time.LocalDate;
 
 /** Bitácora de operaciones (solo ADMINISTRADOR, validado en el servicio). */
 @RestController
-@RequestMapping("/api/auditoria")
+@RequestMapping({"/api/auditoria", "/api/v1/auditoria"})
 @RequiredArgsConstructor
 public class AuditoriaController {
 

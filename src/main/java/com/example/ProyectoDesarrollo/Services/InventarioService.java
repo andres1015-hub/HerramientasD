@@ -16,14 +16,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 @Service
@@ -32,7 +32,7 @@ public class InventarioService {
 
     private static final int MAX_STOCK = 1_000_000;
     private static final int STOCK_MINIMO_DEFECTO = 5;
-    private static final double PRECIO_MAXIMO = 1_000_000.0;
+    private static final BigDecimal PRECIO_MAXIMO = new BigDecimal("1000000.00");
     private static final int MAX_TIPO = 50;
     private static final int MAX_NOMBRE = 100;
 
@@ -79,6 +79,22 @@ public class InventarioService {
         return inventarioRepository.findByStockLessThanEqualAndActivoTrue(minimo);
     }
 
+    /** Versión paginada de {@link #productosStockBajo(int)} que filtra en la base de datos. */
+    @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
+    public PaginaResponse<ProductoResponse> productosStockBajoPaginado(int minimo, int pagina, int tamanio) {
+        if (minimo < 0) {
+            throw new DatosInvalidosException("El mínimo no puede ser negativo");
+        }
+        Specification<Producto> spec = (root, query, cb) -> cb.and(
+                cb.isTrue(root.get("activo")),
+                cb.lessThanOrEqualTo(root.<Integer>get("stock"), minimo));
+        Page<Producto> resultado = inventarioRepository.findAll(spec,
+                Paginacion.de(pagina, tamanio,
+                        Sort.by(Sort.Direction.ASC, "stock").and(Sort.by(Sort.Direction.ASC, "nombre"))));
+        return PaginaResponse.de(resultado.map(ProductoResponse::from));
+    }
+
     /** Alertas según el umbral propio de cada producto. */
     @PreAuthorize("isAuthenticated()")
     @Transactional(readOnly = true)
@@ -90,11 +106,11 @@ public class InventarioService {
     @Transactional(readOnly = true)
     public List<Producto> productosPorTipo(String tipo) {
         if (tipo == null || tipo.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El tipo es obligatorio");
+            throw new DatosInvalidosException("El tipo es obligatorio");
         }
         String valor = tipo.trim();
         if (valor.length() > MAX_TIPO) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El tipo es demasiado largo");
+            throw new DatosInvalidosException("El tipo es demasiado largo");
         }
         return inventarioRepository.findByTipoAndActivoTrue(valor);
     }
@@ -107,7 +123,7 @@ public class InventarioService {
         }
         String valor = nombre.trim();
         if (valor.length() > MAX_NOMBRE) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El nombre es demasiado largo");
+            throw new DatosInvalidosException("El nombre es demasiado largo");
         }
         return inventarioRepository.findByNombreContainingIgnoreCaseAndActivoTrue(valor);
     }
@@ -123,12 +139,17 @@ public class InventarioService {
     @PreAuthorize("isAuthenticated()")
     @Transactional(readOnly = true)
     public List<Producto> buscar(String nombre, String tipo) {
-        String n = nombre == null ? "" : nombre.trim();
-        String t = tipo == null ? "" : tipo.trim();
-        return inventarioRepository.findByActivoTrue().stream()
-                .filter(p -> n.isEmpty() || p.getNombre().toLowerCase().contains(n.toLowerCase()))
-                .filter(p -> t.isEmpty() || p.getTipo().equalsIgnoreCase(t))
-                .toList();
+        String n = nombre == null ? "" : nombre.trim().toLowerCase();
+        String t = tipo == null ? "" : tipo.trim().toLowerCase();
+        Specification<Producto> spec = (root, query, cb) -> cb.isTrue(root.get("activo"));
+        if (!n.isEmpty()) {
+            String patron = "%" + n.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+            spec = spec.and((root, query, cb) -> cb.like(cb.lower(root.<String>get("nombre")), patron, '\\'));
+        }
+        if (!t.isEmpty()) {
+            spec = spec.and((root, query, cb) -> cb.equal(cb.lower(root.<String>get("tipo")), t));
+        }
+        return inventarioRepository.findAll(spec, Sort.by(Sort.Direction.ASC, "nombre"));
     }
 
     /**
@@ -177,7 +198,7 @@ public class InventarioService {
         if (datos.getStock() == null || datos.getStock() < 0 || datos.getStock() > MAX_STOCK) {
             throw new DatosInvalidosException("El stock debe estar entre 0 y " + MAX_STOCK);
         }
-        double precio = validarPrecio(datos.getPrecio());
+        BigDecimal precio = validarPrecio(datos.getPrecio());
         int minimo = validarStockMinimo(datos.getStockMinimo() == null ? STOCK_MINIMO_DEFECTO : datos.getStockMinimo());
         validarNombreLibre(nombre, null);
 
@@ -209,7 +230,7 @@ public class InventarioService {
         }
         String nombre = validarNombre(datos.getNombre());
         String tipo = validarTipo(datos.getTipo());
-        double precio = validarPrecio(datos.getPrecio());
+        BigDecimal precio = validarPrecio(datos.getPrecio());
         if (datos.getStockMinimo() == null) {
             throw new DatosInvalidosException("El stock mínimo es obligatorio");
         }
@@ -315,7 +336,7 @@ public class InventarioService {
 
     private void validarId(Long idProducto) {
         if (idProducto == null || idProducto <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El identificador del producto no es valido");
+            throw new DatosInvalidosException("El identificador del producto no es valido");
         }
     }
 
@@ -347,11 +368,15 @@ public class InventarioService {
         return tipo;
     }
 
-    private double validarPrecio(Double valor) {
-        if (valor == null || !(valor > 0) || Double.isInfinite(valor) || valor > PRECIO_MAXIMO) {
-            throw new DatosInvalidosException("El precio debe ser mayor a cero y no superar " + (long) PRECIO_MAXIMO);
+    private BigDecimal validarPrecio(Double valor) {
+        if (valor == null || !(valor > 0) || Double.isInfinite(valor) || Double.isNaN(valor)) {
+            throw new DatosInvalidosException("El precio debe ser mayor a cero");
         }
-        return Math.round(valor * 100.0) / 100.0;
+        BigDecimal precio = BigDecimal.valueOf(valor).setScale(2, RoundingMode.HALF_UP);
+        if (precio.compareTo(PRECIO_MAXIMO) > 0) {
+            throw new DatosInvalidosException("El precio no puede superar " + PRECIO_MAXIMO);
+        }
+        return precio;
     }
 
     private int validarStockMinimo(int minimo) {

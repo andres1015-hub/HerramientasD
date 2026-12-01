@@ -2,13 +2,15 @@ package com.example.ProyectoDesarrollo.DTO;
 
 import com.example.ProyectoDesarrollo.Models.Producto;
 
+import java.math.BigDecimal;
+
 public class ProductoResponse {
 
     private Long idProducto;
     private String nombre;
     private String tipo;
     private int stock;
-    private double precio;
+    private BigDecimal precio;
     private boolean activo;
     private int stockMinimo;
 
@@ -28,7 +30,7 @@ public class ProductoResponse {
     public String getNombre() { return nombre; }
     public String getTipo() { return tipo; }
     public int getStock() { return stock; }
-    public double getPrecio() { return precio; }
+    public BigDecimal getPrecio() { return precio; }
     public boolean isActivo() { return activo; }
     public int getStockMinimo() { return stockMinimo; }
 }

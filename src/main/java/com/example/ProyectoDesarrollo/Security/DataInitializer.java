@@ -27,6 +27,7 @@ public class DataInitializer {
                 Usuario u = new Usuario();
                 u.setNombre("ADMINISTRADOR");
                 u.setApelllido("Prueba");
+                u.setDireccion("Av. Demo 123, Lima");
                 u.setDNI("12345678");
                 u.setPassword(encoder.encode(demoAdminPassword));
                 u.setEstado(Usuario.Estado.ACTIVO);

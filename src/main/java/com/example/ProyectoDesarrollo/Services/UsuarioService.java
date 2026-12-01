@@ -13,22 +13,21 @@ import com.example.ProyectoDesarrollo.Models.Usuario;
 import com.example.ProyectoDesarrollo.Repositories.UsuarioRepository;
 import com.example.ProyectoDesarrollo.Util.Paginacion;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
 
-import java.text.Normalizer;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 
 @Service
 public class UsuarioService {
 
     private static final int MAX_NOMBRE = 30;
+    private static final int MAX_DIRECCION = 255;
     private static final int MAX_PASSWORD = 100;
     private static final int MIN_PASSWORD = 8;
 
@@ -70,6 +69,8 @@ public class UsuarioService {
             throw new DatosInvalidosException("El apellido contiene caracteres no permitidos");
         }
 
+        String direccion = validarDireccion(datos.getDireccion());
+
         String password = datos.getPassword();
         if (password == null || password.length() < MIN_PASSWORD || password.length() > MAX_PASSWORD) {
             throw new DatosInvalidosException("La contraseña debe tener entre " + MIN_PASSWORD + " y " + MAX_PASSWORD + " caracteres");
@@ -90,6 +91,7 @@ public class UsuarioService {
         usuario.setNombre(nombre);
         usuario.setApelllido(apellido);
         usuario.setDNI(dni);
+        usuario.setDireccion(direccion);
         usuario.setPassword(passwordEncoder.encode(password));
         usuario.setRol(datos.getRol());
         usuario.setEstado(Usuario.Estado.ACTIVO);
@@ -147,7 +149,7 @@ public class UsuarioService {
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     public List<Usuario> listarPorRol(Usuario.Rol rol){
         if (rol == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El rol es obligatorio");
+            throw new DatosInvalidosException("El rol es obligatorio");
         }
         return usuarioRepository.findByRol(rol);
     }
@@ -155,7 +157,7 @@ public class UsuarioService {
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     public List<Usuario> listarPorEstado(Usuario.Estado estado){
         if (estado == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El estado es obligatorio");
+            throw new DatosInvalidosException("El estado es obligatorio");
         }
         return usuarioRepository.findByEstado(estado);
     }
@@ -163,12 +165,28 @@ public class UsuarioService {
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     @Transactional(readOnly = true)
     public List<Usuario> buscar(String texto, Usuario.Rol rol, Usuario.Estado estado) {
-        String criterio = normalizar(texto);
-        return usuarioRepository.findAll().stream()
-                .filter(u -> rol == null || u.getRol() == rol)
-                .filter(u -> estado == null || u.getEstado() == estado)
-                .filter(u -> criterio.isEmpty() || coincide(u, criterio))
-                .toList();
+        return usuarioRepository.findAll(especificacion(texto, rol, estado),
+                Sort.by(Sort.Direction.ASC, "idUsuarios"));
+    }
+
+    /** Filtros combinables ejecutados en la base de datos (nombre, apellido o DNI parciales). */
+    private static Specification<Usuario> especificacion(String texto, Usuario.Rol rol, Usuario.Estado estado) {
+        String criterio = texto == null ? "" : texto.trim().toLowerCase();
+        Specification<Usuario> spec = (root, query, cb) -> cb.conjunction();
+        if (rol != null) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("rol"), rol));
+        }
+        if (estado != null) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("estado"), estado));
+        }
+        if (!criterio.isEmpty()) {
+            String patron = "%" + criterio.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+            spec = spec.and((root, query, cb) -> cb.or(
+                    cb.like(cb.lower(root.<String>get("nombre")), patron, '\\'),
+                    cb.like(cb.lower(root.<String>get("apelllido")), patron, '\\'),
+                    cb.like(cb.lower(root.<String>get("DNI")), patron, '\\')));
+        }
+        return spec;
     }
 
     @PreAuthorize("hasRole('ADMINISTRADOR')")
@@ -212,12 +230,9 @@ public class UsuarioService {
     @Transactional(readOnly = true)
     public PaginaResponse<UsuarioResponse> buscarPaginado(String texto, Usuario.Rol rol, Usuario.Estado estado,
                                                           int pagina, int tamanio) {
-        Paginacion.validar(pagina, tamanio);
-        List<UsuarioResponse> todos = buscar(texto, rol, estado).stream()
-                .sorted(Comparator.comparingLong(Usuario::getIdUsuarios))
-                .map(UsuarioResponse::from)
-                .toList();
-        return PaginaResponse.de(todos, pagina, tamanio);
+        Page<Usuario> resultado = usuarioRepository.findAll(especificacion(texto, rol, estado),
+                Paginacion.de(pagina, tamanio, Sort.by(Sort.Direction.ASC, "idUsuarios")));
+        return PaginaResponse.de(resultado.map(UsuarioResponse::from));
     }
 
     /** Alta de una cuenta hecha por un administrador; puede asignar cualquier rol. */
@@ -233,6 +248,7 @@ public class UsuarioService {
         }
         String nombre = validarNombrePersona(datos.getNombre(), "El nombre");
         String apellido = validarNombrePersona(datos.getApellido(), "El apellido");
+        String direccion = validarDireccion(datos.getDireccion());
         validarPassword(datos.getPassword(), "La contraseña");
         if (datos.getRol() == null) {
             throw new DatosInvalidosException("El rol es obligatorio");
@@ -245,6 +261,7 @@ public class UsuarioService {
         usuario.setNombre(nombre);
         usuario.setApelllido(apellido);
         usuario.setDNI(dni);
+        usuario.setDireccion(direccion);
         usuario.setPassword(passwordEncoder.encode(datos.getPassword()));
         usuario.setRol(datos.getRol());
         usuario.setEstado(Usuario.Estado.ACTIVO);
@@ -272,6 +289,7 @@ public class UsuarioService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
         String nombre = validarNombrePersona(datos.getNombre(), "El nombre");
         String apellido = validarNombrePersona(datos.getApellido(), "El apellido");
+        String direccion = validarDireccion(datos.getDireccion());
         if (datos.getRol() == null) {
             throw new DatosInvalidosException("El rol es obligatorio");
         }
@@ -289,6 +307,7 @@ public class UsuarioService {
 
         usuario.setNombre(nombre);
         usuario.setApelllido(apellido);
+        usuario.setDireccion(direccion);
         usuario.setRol(datos.getRol());
         Usuario guardado = usuarioRepository.save(usuario);
         auditoria.registrar("USUARIO_ACTUALIZADO", "USUARIO", guardado.getIdUsuarios(),
@@ -355,6 +374,7 @@ public class UsuarioService {
         }
         usuario.setNombre(validarNombrePersona(datos.getNombre(), "El nombre"));
         usuario.setApelllido(validarNombrePersona(datos.getApellido(), "El apellido"));
+        usuario.setDireccion(validarDireccion(datos.getDireccion()));
         Usuario guardado = usuarioRepository.save(usuario);
         auditoria.registrar("USUARIO_PERFIL", "USUARIO", guardado.getIdUsuarios(), guardado.getDNI());
         return guardado;
@@ -376,28 +396,22 @@ public class UsuarioService {
         return texto;
     }
 
+    private String validarDireccion(String valor) {
+        String texto = valor == null ? "" : valor.trim();
+        if (texto.isEmpty()) {
+            throw new DatosInvalidosException("La dirección de envío es obligatoria");
+        }
+        if (texto.length() > MAX_DIRECCION) {
+            throw new DatosInvalidosException("La dirección no puede superar los " + MAX_DIRECCION + " caracteres");
+        }
+        return texto;
+    }
+
     private void validarPassword(String valor, String campo) {
         if (valor == null || valor.length() < MIN_PASSWORD || valor.length() > MAX_PASSWORD) {
             throw new DatosInvalidosException(campo + " debe tener entre " + MIN_PASSWORD + " y " + MAX_PASSWORD + " caracteres");
         }
     }
 
-    private boolean coincide(Usuario u, String criterio) {
-        String nombre = normalizar(u.getNombre());
-        String apellido = normalizar(u.getApelllido());
-        return nombre.contains(criterio)
-                || apellido.contains(criterio)
-                || (nombre + " " + apellido).contains(criterio)
-                || (u.getDNI() != null && u.getDNI().contains(criterio));
-    }
 
-    static String normalizar(String texto) {
-        if (texto == null) {
-            return "";
-        }
-        return Normalizer.normalize(texto, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "")
-                .toLowerCase(Locale.forLanguageTag("es"))
-                .trim();
-    }
 }

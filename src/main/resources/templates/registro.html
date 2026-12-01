@@ -30,6 +30,11 @@
                     <div class="field"><label for="registro-apellido">Apellidos</label><input id="registro-apellido" name="apelllido" autocomplete="family-name" maxlength="30" required placeholder="Tus apellidos"></div>
                 </div>
                 <div class="field">
+                    <label for="registro-direccion">Dirección de envío</label>
+                    <input id="registro-direccion" name="direccion" type="text" maxlength="255" required autocomplete="street-address" placeholder="Calle, número y referencia">
+                    <p class="field-help" id="registro-direccion-ayuda">Se usará como dirección de envío de tus pedidos.</p>
+                </div>
+                <div class="field">
                     <label for="registro-dni">DNI</label>
                     <input id="registro-dni" name="DNI" type="text" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" autocomplete="username" required aria-describedby="registro-dni-ayuda" placeholder="8 dígitos">
                     <p class="field-help" id="registro-dni-ayuda">Se utilizará para iniciar sesión.</p>
