@@ -31,12 +31,23 @@ public final class CsvUtil {
         }
         String texto = String.valueOf(valor);
         // Solo los textos pueden contener fórmulas; los números se escriben tal cual.
-        if (valor instanceof CharSequence && !texto.isEmpty() && "=+-@\t\r".indexOf(texto.charAt(0)) >= 0) {
+        if (valor instanceof CharSequence && empiezaConFormula(texto)) {
             texto = "'" + texto;
         }
         if (texto.contains(",") || texto.contains("\"") || texto.contains("\n") || texto.contains("\r")) {
             texto = "\"" + texto.replace("\"", "\"\"") + "\"";
         }
         return texto;
+    }
+
+    private static boolean empiezaConFormula(String texto) {
+        for (int i = 0; i < texto.length(); i++) {
+            char caracter = texto.charAt(i);
+            if (Character.isWhitespace(caracter) || Character.isISOControl(caracter)) {
+                continue;
+            }
+            return "=+-@".indexOf(caracter) >= 0;
+        }
+        return false;
     }
 }

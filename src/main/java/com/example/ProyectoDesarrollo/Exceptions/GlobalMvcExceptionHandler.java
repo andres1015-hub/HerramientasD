@@ -97,11 +97,10 @@ public class GlobalMvcExceptionHandler {
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public String argumentoInvalido(IllegalArgumentException ex, HttpServletRequest req,
-                                    HttpServletResponse res, Model model) {
-        log.warn("Argumento invalido en {} {}: {}", req.getMethod(), req.getRequestURI(), ex.getMessage());
+    public String argumentoInvalido(HttpServletRequest req, HttpServletResponse res, Model model) {
+        log.warn("Argumento invalido en {} {}", req.getMethod(), req.getRequestURI());
         return vistaError(HttpStatus.BAD_REQUEST, "Datos invalidos",
-                ex.getMessage() != null ? ex.getMessage() : "Los datos enviados no son validos.", req, res, model);
+                "Uno o más parámetros tienen un formato inválido.", req, res, model);
     }
 
     @ExceptionHandler(BindException.class)
