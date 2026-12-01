@@ -30,6 +30,17 @@
 .ops-dialog h2 { padding-right: 80px; font-size: 1.5rem; }
 .ops-form { display: grid; gap: 20px; }
 .dialog-close { justify-self: end; }
+.qr-result-dialog { width: min(640px, calc(100% - 32px)); overflow-y: auto; }
+.qr-camera-dialog { width: min(640px, calc(100% - 32px)); }
+.qr-camera-video { display: block; width: 100%; max-height: 60svh; margin-top: 20px; border-radius: 8px; background: #15231d; object-fit: contain; }
+.qr-result-dialog .dialog-close { display: block; width: fit-content; margin-left: auto; }
+.qr-result-dialog .eyebrow { margin-top: 8px; }
+.qr-result-type { margin-top: 8px; color: var(--muted); }
+.qr-result-facts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px; margin-block: 24px; padding-block: 20px; border-block: 1px solid var(--rule); }
+.qr-result-facts dt { color: var(--muted); font-size: .875rem; }
+.qr-result-facts dd { margin: 0; text-align: right; font-weight: 600; }
+.qr-result-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.qr-result-dialog-fallback { position: fixed; inset: 0; z-index: 1000; margin: auto; box-shadow: 0 0 0 100vmax rgb(24 40 32 / .45); }
 .ops-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-block: 24px; }
 .ops-kpis .panel:first-child { background: var(--primary); color: var(--surface); }
 .ops-kpis .panel:first-child .eyebrow { color: var(--success-surface); }
@@ -54,6 +65,10 @@
     .ops-table td { border: 0; padding: 8px 0; }
     .ops-table td::before { content: attr(data-label); display: block; color: var(--muted); font-size: .75rem; margin-bottom: 4px; }
     .ops-dialog { padding: 20px; }
+    .qr-result-actions { flex-direction: column; }
+    .qr-result-actions .button { width: 100%; }
+    .qr-result-facts { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .qr-result-facts dd { margin-bottom: 8px; text-align: left; }
     .ops-kpis .panel { padding: 16px; }
 }
 :root {

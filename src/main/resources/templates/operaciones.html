@@ -37,9 +37,7 @@
             <th:block th:if="${seccion == 'movimientos'}"><th:block th:replace="~{fragments/operaciones/movimientos :: contenido}"/></th:block>
             <th:block th:if="${seccion == 'auditoria'}"><th:block th:replace="~{fragments/operaciones/auditoria :: contenido}"/></th:block>
             <th:block th:if="${seccion == 'cuenta'}"><th:block th:replace="~{fragments/operaciones/cuenta :: contenido}"/></th:block>
-            <th:block th:if="${seccion == 'empaquetador'}"><th:block th:replace="~{fragments/operaciones/empaquetador :: contenido}"/></th:block>
-            <th:block th:if="${seccion == 'qr'}"><th:block th:replace="~{fragments/operaciones/qr :: contenido}"/></th:block>
-            <th:block th:if="${paginaDatos != null}">
+            <th:block th:if="${seccion == 'empaquetador'}"><th:block th:replace="~{fragments/operaciones/empaquetador :: contenido}"/></th:block>            <th:block th:if="${paginaDatos != null}">
                 <p th:text="${paginaDatos.totalElementos + ' resultados'}" class="field-help results-count"></p>
                 <div th:if="${#lists.isEmpty(paginaDatos.contenido) and seccion != 'productos'}" class="empty-state">
                     <svg class="empty-illustration" aria-hidden="true"><use href="#icon-caja"/></svg>

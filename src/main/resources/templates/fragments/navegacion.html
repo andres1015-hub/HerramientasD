@@ -75,9 +75,7 @@
         <a class="sidebar-link" th:href="@{/operaciones/panel}" sec:authorize="hasRole('ADMINISTRADOR')" th:attr="aria-current=${vista == 'panel' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-home"/></svg><span>Inicio</span></a>
         <a class="sidebar-link" th:href="@{/}" sec:authorize="!hasRole('ADMINISTRADOR')" th:attr="aria-current=${vista == 'inicio' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-home"/></svg><span>Inicio</span></a>
         <th:block sec:authorize="hasAnyRole('ADMINISTRADOR','USER')">
-            <a class="sidebar-link" th:href="@{/operaciones/empaquetador}" th:attr="aria-current=${vista == 'empaquetador' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-caja"/></svg><span>Empaquetador</span></a>
-            <a class="sidebar-link" th:href="@{/operaciones/qr}" th:attr="aria-current=${vista == 'qr' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-qr"/></svg><span>Consultar QR</span></a>
-        </th:block>
+            <a class="sidebar-link" th:href="@{/operaciones/empaquetador}" th:attr="aria-current=${vista == 'empaquetador' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-caja"/></svg><span>Empaquetador</span></a>        </th:block>
         <a class="sidebar-link" th:href="@{/operaciones/paquetes}" sec:authorize="hasAnyRole('ADMINISTRADOR','USER','PROVEEDOR')" th:attr="aria-current=${vista == 'paquetes' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-paquete"/></svg><span>Paquetes</span></a>
         <p class="nav-group-title">Inventario</p>
         <a class="sidebar-link" th:href="@{/operaciones/productos}" sec:authorize="isAuthenticated()" th:attr="aria-current=${vista == 'productos' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-catalogo"/></svg><span>Catálogo</span></a>

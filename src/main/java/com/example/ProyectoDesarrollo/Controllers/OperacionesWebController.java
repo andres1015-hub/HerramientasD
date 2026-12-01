@@ -8,9 +8,6 @@ import com.example.ProyectoDesarrollo.Models.MovimientoStock;
 import com.example.ProyectoDesarrollo.Models.Paquete;
 import com.example.ProyectoDesarrollo.Models.Usuario;
 import com.example.ProyectoDesarrollo.Services.*;
-import com.google.zxing.*;
-import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
-import com.google.zxing.common.HybridBinarizer;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.Data;
@@ -25,16 +22,11 @@ import org.springframework.ui.Model;
 import org.springframework.util.MultiValueMap;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
 import java.security.Principal;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -50,8 +42,6 @@ public class OperacionesWebController {
     private final MovimientoStockService movimientos;
     private final AuditoriaService auditoria;
     private final ReporteService reportes;
-    private final DetallePackageService detalles;
-    private final QRService qr;
 
     @Data
     public static class Filtros {
@@ -150,14 +140,6 @@ public class OperacionesWebController {
                 model.addAttribute("productos", productos);
                 if (f.detalle != null) model.addAttribute("pedidoDetalle", paquetes.obtenerPorId(f.detalle));
             }
-            case "qr" -> {
-                paquetes.listarRecientes();
-                String codigo = parametros.getFirst("codigo");
-                if (codigo != null && !codigo.isBlank()) {
-                    try { model.addAttribute("qrDetalle", detalles.obtenerPorQR(codigo)); }
-                    catch (DatosInvalidosException | ResponseStatusException ex) { model.addAttribute("errorOperacion", "No se encontró un detalle para ese código QR."); }
-                }
-            }
             default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         if (pagina != null) {
@@ -181,7 +163,6 @@ public class OperacionesWebController {
             case "movimientos" -> "Movimientos de inventario";
             case "auditoria" -> "Auditoría de operaciones";
             case "cuenta" -> "Mi cuenta";
-            case "qr" -> "Consultar QR";
             default -> "Empaquetador";
         });
         model.addAttribute("subtitulo", switch (seccion) {
@@ -193,7 +174,6 @@ public class OperacionesWebController {
             case "movimientos" -> "Sigue los cambios de inventario por producto y fecha.";
             case "auditoria" -> "Consulta la actividad registrada para cada operación.";
             case "cuenta" -> "Gestiona tus datos, seguridad y dirección de envío.";
-            case "qr" -> "Busca un paquete por código, imagen o cámara.";
             default -> "Elige productos, revisa el total y genera los códigos QR del pedido.";
         });
         model.addAttribute("heroAccion", switch (seccion) {
@@ -319,25 +299,4 @@ public class OperacionesWebController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + archivo + "\"").body(contenido);
     }
 
-    @PostMapping("/qr/imagen") @PreAuthorize("hasAnyRole('ADMINISTRADOR','USER')")
-    public String leerImagen(@RequestParam MultipartFile imagen, RedirectAttributes flash) {
-        if (imagen.isEmpty() || imagen.getSize() > 5 * 1024 * 1024) { flash.addFlashAttribute("errorOperacion", "Selecciona una imagen PNG o JPEG de hasta 5 MB."); return "redirect:/operaciones/qr"; }
-        try (var input = ImageIO.createImageInputStream(imagen.getInputStream())) {
-            var readers = ImageIO.getImageReaders(input);
-            if (!readers.hasNext()) throw new IllegalArgumentException();
-            var reader = readers.next();
-            try {
-                if (!Set.of("png", "jpeg", "jpg").contains(reader.getFormatName().toLowerCase(Locale.ROOT))) throw new IllegalArgumentException();
-                reader.setInput(input);
-                if ((long) reader.getWidth(0) * reader.getHeight(0) > 16000000) throw new IllegalArgumentException();
-                BufferedImage image = reader.read(0);
-                String codigo = new MultiFormatReader().decode(new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(image))), Map.of(DecodeHintType.TRY_HARDER, true)).getText();
-                var detalle = detalles.obtenerPorQR(codigo);
-                return "redirect:/operaciones/qr?codigo=" + URLEncoder.encode(qr.extraerCodigo(detalle.getCodigoQR()), StandardCharsets.UTF_8);
-            } finally { reader.dispose(); }
-        } catch (Exception ex) {
-            flash.addFlashAttribute("errorOperacion", "No se pudo leer un QR válido. Usa una imagen más nítida o ingresa el código manualmente.");
-            return "redirect:/operaciones/qr";
-        }
-    }
 }

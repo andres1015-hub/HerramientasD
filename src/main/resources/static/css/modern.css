@@ -574,3 +574,16 @@ html.js-anim .home-illustration { animation: illustration-float 4200ms ease-in-o
 @keyframes illustration-float { 50% { transform: translateY(-7px); } }
 @keyframes qr-scan { from { top: 22px; } to { top: calc(100% - 24px); } }
 @keyframes form-shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+
+/* Escáner QR de pedidos en Paquetes (integrado desde main) */
+.qr-scan-cta { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; margin-block: 8px 24px; padding: 16px 20px; border: 1px dashed var(--brand-100); border-radius: var(--radius); background: var(--brand-50); }
+.qr-scan-cta strong { display: block; }
+.qr-scan-cta .field-help { margin-top: 2px; }
+@media (max-width: 600px) { .qr-scan-cta { grid-template-columns: auto minmax(0, 1fr); } .qr-scan-cta .button { grid-column: 1 / -1; width: 100%; } }
+
+/* Colores de los KPI del panel: clases en lugar de style="" (el CSP solo permite estilos de archivo) */
+.kpi--brand { --kpi-color: var(--brand-500); --kpi-bg: var(--brand-100); }
+.kpi--gray  { --kpi-color: var(--accent-gray); --kpi-bg: var(--status-gray-surface); }
+.kpi--coral { --kpi-color: var(--status-coral); --kpi-bg: var(--status-coral-surface); }
+.kpi--amber { --kpi-color: var(--status-amber); --kpi-bg: var(--status-amber-surface); }
+.kpi--sky   { --kpi-color: var(--status-sky); --kpi-bg: var(--status-sky-surface); }

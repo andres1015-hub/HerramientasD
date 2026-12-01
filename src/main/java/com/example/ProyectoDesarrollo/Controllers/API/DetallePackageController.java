@@ -38,7 +38,7 @@ public class DetallePackageController {
         return ResponseEntity.ok(service.obtenerPorQR(request.getCodigoQR()));
     }
 
-    /** Marca como Recibido el paquete al que pertenece el QR leído (Enviado -> Recibido). */
+
     @PostMapping(value = "/qr/recibir", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER')")
@@ -47,7 +47,7 @@ public class DetallePackageController {
         return paqueteService.cambiarEstado(detalle.getIdPaquete(), Paquete.Estado.Recibido, null);
     }
 
-    /** Igual que POST /qr, para enlaces: acepta el código o la URL completa leída del QR. */
+
     @GetMapping("/qr")
     public DetallePackageResponse consultarQR(@RequestParam("codigo") String codigo) {
         return service.obtenerPorQR(codigo);
@@ -60,7 +60,9 @@ public class DetallePackageController {
             throw new AuthenticationCredentialsNotFoundException("Debes iniciar sesión para ver el QR");
         }
         DetallePackageResponse dto = service.obtenerPorId(id);
-        byte[] png = qrService.generarPNG(dto.getCodigoQR(), 300, 300);
+        // Mantiene el destino en el mismo origen sin confiar en Host/X-Forwarded-Host.
+        String destino = "/operaciones/paquetes?detalle=" + dto.getIdPaquete();
+        byte[] png = qrService.generarPNG(destino, 300, 300);
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_PNG)
                 .body(png);

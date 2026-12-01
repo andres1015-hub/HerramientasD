@@ -8,6 +8,22 @@
         <div class="date-range"><div class="field"><label for="desde-form1">Desde</label><input id="desde-form1" name="desde" type="date" th:value="${filtro.desde}"></div><span aria-hidden="true">—</span><div class="field"><label for="hasta-form1">Hasta</label><input id="hasta-form1" name="hasta" type="date" th:value="${filtro.hasta}"></div></div>
         <button class="button button-primary" type="submit">Aplicar filtros</button><a class="button button-secondary" th:href="@{/operaciones/paquetes}">Limpiar</a>
     </form>
+    <th:block sec:authorize="hasAnyRole('ADMINISTRADOR','USER')">
+        <div class="qr-scan-cta">
+            <span class="home-card-icon" aria-hidden="true"><svg class="icon"><use href="#icon-qr"/></svg></span>
+            <div><strong>¿Tienes el QR de un pedido?</strong><p class="field-help">Escanéalo con la cámara para abrir su detalle al instante.</p></div>
+            <button class="button button-primary" type="button" data-open-qr-scanner>Escanear QR con cámara</button>
+        </div>
+        <dialog class="ops-dialog qr-camera-dialog" data-qr-camera-dialog aria-labelledby="qr-camera-title">
+            <div class="section-heading">
+                <div><p class="eyebrow">Escáner de pedidos</p><h2 id="qr-camera-title">Leer código QR</h2></div>
+                <button class="button button-secondary" type="button" data-close-qr-camera>Cerrar</button>
+            </div>
+            <video class="qr-camera-video" data-qr-camera-video playsinline muted aria-label="Vista de la cámara"></video>
+            <p class="field-help" data-qr-camera-status role="status" aria-live="polite">Preparando cámara…</p>
+        </dialog>
+        <script th:src="@{/js/qr-camera.js}" defer></script>
+    </th:block>
     <div class="table-scroll" role="region" aria-label="Pedidos encontrados" tabindex="0">
         <table class="ops-table package-table">
             <thead><tr><th scope="col">Pedido</th><th scope="col">Fecha</th><th scope="col">Persona</th><th scope="col">Unidades</th><th scope="col">Total</th><th scope="col">Estado</th><th scope="col">Detalle</th></tr></thead>

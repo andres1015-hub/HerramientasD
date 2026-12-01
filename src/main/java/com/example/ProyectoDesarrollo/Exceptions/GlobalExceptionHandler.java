@@ -98,11 +98,9 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorResponse> argumentoInvalido(IllegalArgumentException ex,
-                                                           HttpServletRequest req) {
-        log.warn("Argumento inválido en {} {}: {}", req.getMethod(), req.getRequestURI(), ex.getMessage());
-        String mensaje = ex.getMessage() != null ? ex.getMessage() : "Parámetros inválidos";
-        return responder(HttpStatus.BAD_REQUEST, mensaje, req);
+    public ResponseEntity<ErrorResponse> argumentoInvalido(HttpServletRequest req) {
+        log.warn("Argumento inválido en {} {}", req.getMethod(), req.getRequestURI());
+        return responder(HttpStatus.BAD_REQUEST, "Uno o más parámetros tienen un formato inválido", req);
     }
 
 

@@ -365,6 +365,11 @@
         const bar = row.querySelector('[data-featured-bar]');
         if (bar) bar.style.setProperty('--bar-width', Math.max(4, Number(row.dataset.featuredValue) / featuredMaximum * 100) + '%');
     });
+    // Barras de los KPI: el porcentaje viaja en data-kpi-progress porque el CSP bloquea style="" en el HTML.
+    document.querySelectorAll('[data-kpi-progress]').forEach(bar => {
+        const value = Number(bar.dataset.kpiProgress);
+        if (Number.isFinite(value)) bar.style.setProperty('--kpi-progress', Math.min(Math.max(value, 0), 100) + '%');
+    });
 
     // Fechas relativas para la tabla de pedidos y los atributos title conservan la fecha exacta.
     document.querySelectorAll('[data-relative-date]').forEach(element => {

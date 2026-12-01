@@ -3,40 +3,40 @@
 <body>
 <section th:fragment="contenido" class="dashboard-content">
     <section class="ops-kpis" aria-label="Indicadores del inventario">
-        <article class="panel" style="--kpi-color:var(--brand-500);--kpi-bg:var(--brand-100)">
+        <article class="panel kpi--brand">
             <span class="kpi-icon"><svg class="icon" aria-hidden="true"><use href="#icon-catalogo"/></svg></span>
             <span class="kpi-label">Productos activos</span><p class="ops-value" th:attr="data-count=${resumen.productosActivos}" th:text="${resumen.productosActivos}">0</p>
-            <span class="kpi-mini-track"><span style="--kpi-progress:82%"></span></span>
+            <span class="kpi-mini-track"><span data-kpi-progress="82"></span></span>
         </article>
-        <article class="panel" style="--kpi-color:var(--accent-gray);--kpi-bg:var(--status-gray-surface)">
+        <article class="panel kpi--gray">
             <span class="kpi-icon"><svg class="icon" aria-hidden="true"><use href="#icon-caja"/></svg></span>
             <span class="kpi-label">Productos inactivos</span><p class="ops-value" th:attr="data-count=${resumen.productosInactivos}" th:text="${resumen.productosInactivos}">0</p>
-            <span class="kpi-mini-track"><span style="--kpi-progress:38%"></span></span>
+            <span class="kpi-mini-track"><span data-kpi-progress="38"></span></span>
         </article>
-        <article class="panel" style="--kpi-color:var(--status-coral);--kpi-bg:var(--status-coral-surface)">
+        <article class="panel kpi--coral">
             <span class="kpi-icon"><svg class="icon" aria-hidden="true"><use href="#icon-alerta"/></svg></span>
             <span class="kpi-label">Agotados</span><p class="ops-value" th:attr="data-count=${resumen.productosSinStock}" th:text="${resumen.productosSinStock}">0</p>
-            <span class="kpi-mini-track"><span style="--kpi-progress:22%"></span></span>
+            <span class="kpi-mini-track"><span data-kpi-progress="22"></span></span>
         </article>
-        <article class="panel" style="--kpi-color:var(--status-amber);--kpi-bg:var(--status-amber-surface)">
+        <article class="panel kpi--amber">
             <span class="kpi-icon"><svg class="icon" aria-hidden="true"><use href="#icon-alerta"/></svg></span>
             <span class="kpi-label">Stock bajo</span><p class="ops-value" th:attr="data-count=${resumen.productosStockBajo}" th:text="${resumen.productosStockBajo}">0</p>
-            <span class="kpi-mini-track"><span style="--kpi-progress:45%"></span></span>
+            <span class="kpi-mini-track"><span data-kpi-progress="45"></span></span>
         </article>
-        <article class="panel" style="--kpi-color:var(--status-sky);--kpi-bg:var(--status-sky-surface)">
+        <article class="panel kpi--sky">
             <span class="kpi-icon"><svg class="icon" aria-hidden="true"><use href="#icon-movimientos"/></svg></span>
             <span class="kpi-label">Unidades disponibles</span><p class="ops-value" th:attr="data-count=${resumen.unidadesEnStock}" th:text="${resumen.unidadesEnStock}">0</p>
-            <span class="kpi-mini-track"><span style="--kpi-progress:68%"></span></span>
+            <span class="kpi-mini-track"><span data-kpi-progress="68"></span></span>
         </article>
         <article class="panel kpi-featured">
             <span class="kpi-icon"><svg class="icon" aria-hidden="true"><use href="#icon-caja"/></svg></span>
             <span class="kpi-label">Valor del inventario</span><p class="ops-value" data-count-currency th:attr="data-count=${resumen.valorInventario}" th:text="${'S/ ' + #numbers.formatDecimal(resumen.valorInventario,1,2)}">S/ 0.00</p>
-            <span class="kpi-mini-track"><span style="--kpi-progress:74%"></span></span>
+            <span class="kpi-mini-track"><span data-kpi-progress="74"></span></span>
         </article>
-        <article class="panel" style="--kpi-color:var(--brand-500);--kpi-bg:var(--brand-100)">
+        <article class="panel kpi--brand">
             <span class="kpi-icon"><svg class="icon" aria-hidden="true"><use href="#icon-paquete"/></svg></span>
             <span class="kpi-label">Monto de paquetes</span><p class="ops-value" data-count-currency th:attr="data-count=${resumen.montoPaquetesNoCancelados}" th:text="${'S/ ' + #numbers.formatDecimal(resumen.montoPaquetesNoCancelados,1,2)}">S/ 0.00</p>
-            <span class="kpi-mini-track"><span style="--kpi-progress:60%"></span></span>
+            <span class="kpi-mini-track"><span data-kpi-progress="60"></span></span>
         </article>
     </section>
 
@@ -76,7 +76,7 @@
         <div class="section-heading"><h2 id="quick-actions-title">Accesos rápidos</h2><span class="pill pill--green"><span class="pill-dot"></span>Operación</span></div>
         <div class="quick-actions">
             <a class="quick-action" th:href="@{/operaciones/empaquetador}" sec:authorize="hasAnyRole('ADMINISTRADOR','USER')"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-caja"/></svg></span><strong>Preparar pedido</strong></a>
-            <a class="quick-action" th:href="@{/operaciones/qr}" sec:authorize="hasAnyRole('ADMINISTRADOR','USER')"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-qr"/></svg></span><strong>Consultar QR</strong></a>
+            <a class="quick-action" th:href="@{/operaciones/paquetes}" sec:authorize="hasAnyRole('ADMINISTRADOR','USER')"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-qr"/></svg></span><strong>Escanear QR</strong></a>
             <a class="quick-action" th:href="@{/operaciones/gestion-productos}" sec:authorize="hasRole('ADMINISTRADOR')"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-catalogo"/></svg></span><strong>Nuevo producto</strong></a>
             <a class="quick-action" th:href="@{/operaciones/paquetes}" sec:authorize="hasAnyRole('ADMINISTRADOR','USER','PROVEEDOR')"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-paquete"/></svg></span><strong>Ver paquetes</strong></a>
         </div>

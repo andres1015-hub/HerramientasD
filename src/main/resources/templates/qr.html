@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
@@ -26,7 +26,7 @@
             <img th:src="@{'/api/detalle/{id}/qr'(id=${detalle.idDetalles})}"
                  th:alt="${'Código QR de ' + detalle.nombreProducto + ', pedido ' + detalle.getnPedido()}"
                  width="300" height="300">
-            <p>Escanéalo con el <a class="text-link" th:href="@{/escaner}">consulta QR</a> para ver el detalle del paquete.</p>
+            <p>Escanéalo para abrir el pedido y consultar sus artículos y accesos.</p>
         </div>
 
         <div class="panel qr-view-info">
