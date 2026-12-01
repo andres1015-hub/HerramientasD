@@ -15,7 +15,7 @@ import java.time.LocalDate;
 
 /** Historial general de movimientos de stock (solo ADMINISTRADOR, validado en el servicio). */
 @RestController
-@RequestMapping("/api/movimientos")
+@RequestMapping({"/api/movimientos", "/api/v1/movimientos"})
 @RequiredArgsConstructor
 public class MovimientoController {
 

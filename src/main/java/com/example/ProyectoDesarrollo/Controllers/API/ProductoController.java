@@ -1,7 +1,8 @@
 package com.example.ProyectoDesarrollo.Controllers.API;
 
+import com.example.ProyectoDesarrollo.DTO.AjusteStockRequest;
 import com.example.ProyectoDesarrollo.DTO.CambiarActivoProductoRequest;
-import com.example.ProyectoDesarrollo.DTO.MovimientoStockRequest;
+import com.example.ProyectoDesarrollo.DTO.MovimientoCantidadRequest;
 import com.example.ProyectoDesarrollo.DTO.MovimientoStockResponse;
 import com.example.ProyectoDesarrollo.DTO.PaginaResponse;
 import com.example.ProyectoDesarrollo.DTO.ProductoActualizarRequest;
@@ -31,7 +32,7 @@ import java.util.List;
 
 /** Catálogo e inventario: consulta, alta de productos y movimientos de stock. */
 @RestController
-@RequestMapping("/api/productos")
+@RequestMapping({"/api/productos", "/api/v1/productos"})
 @RequiredArgsConstructor
 public class ProductoController {
 
@@ -112,18 +113,18 @@ public class ProductoController {
     }
 
     @PostMapping("/{id}/entrada")
-    public StockResponse entrada(@PathVariable Long id, @Valid @RequestBody MovimientoStockRequest request) {
+    public StockResponse entrada(@PathVariable Long id, @Valid @RequestBody MovimientoCantidadRequest request) {
         return new StockResponse(id, inventarioService.registrarEntrada(id, request.getCantidad()));
     }
 
     @PostMapping("/{id}/salida")
-    public StockResponse salida(@PathVariable Long id, @Valid @RequestBody MovimientoStockRequest request) {
+    public StockResponse salida(@PathVariable Long id, @Valid @RequestBody MovimientoCantidadRequest request) {
         return new StockResponse(id, inventarioService.registrarSalida(id, request.getCantidad()));
     }
 
     /** Fija el stock a un valor exacto (solo ADMINISTRADOR). */
     @PutMapping("/{id}/stock")
-    public StockResponse ajustar(@PathVariable Long id, @Valid @RequestBody MovimientoStockRequest request) {
+    public StockResponse ajustar(@PathVariable Long id, @Valid @RequestBody AjusteStockRequest request) {
         return new StockResponse(id, inventarioService.ajustarStock(id, request.getCantidad()));
     }
 }

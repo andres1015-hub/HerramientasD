@@ -25,6 +25,10 @@ public class RegistroRequest {
     @Size(min = 8, max = 100, message = "La contraseña debe tener entre 8 y 100 caracteres")
     private String password;
 
+    @NotBlank(message = "La dirección de envío es obligatoria")
+    @Size(max = 255, message = "La dirección no puede superar los 255 caracteres")
+    private String direccion;
+
     @NotNull(message = "Debes seleccionar un rol")
     private Usuario.Rol rol;
 
@@ -70,6 +74,14 @@ public class RegistroRequest {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getDireccion() {
+        return direccion;
+    }
+
+    public void setDireccion(String direccion) {
+        this.direccion = direccion;
     }
 
     public Usuario.Rol getRol() {

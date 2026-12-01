@@ -4,6 +4,7 @@ import com.example.ProyectoDesarrollo.Models.DetallePackage;
 import com.example.ProyectoDesarrollo.Models.Paquete;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +27,7 @@ public class PaqueteResponse {
     private String motivoCancelacion;
 
     private int totalUnidades;
-    private double total;
+    private BigDecimal total = BigDecimal.ZERO;
     private List<DetallePackageResponse> detalles = new ArrayList<>();
 
     public PaqueteResponse() {
@@ -55,7 +56,10 @@ public class PaqueteResponse {
                 }
                 dto.detalles.add(DetallePackageResponse.from(detalle));
                 dto.totalUnidades += detalle.getCantidad();
-                dto.total += detalle.getCantidad() * detalle.getPrecioUnitario();
+                if (detalle.getPrecioUnitario() != null) {
+                    dto.total = dto.total.add(
+                            detalle.getPrecioUnitario().multiply(BigDecimal.valueOf(detalle.getCantidad())));
+                }
             }
         }
         return dto;
@@ -117,11 +121,11 @@ public class PaqueteResponse {
         this.totalUnidades = totalUnidades;
     }
 
-    public double getTotal() {
+    public BigDecimal getTotal() {
         return total;
     }
 
-    public void setTotal(double total) {
+    public void setTotal(BigDecimal total) {
         this.total = total;
     }
 
@@ -137,11 +141,23 @@ public class PaqueteResponse {
         return fechaCreacion;
     }
 
+    public void setFechaCreacion(LocalDateTime fechaCreacion) {
+        this.fechaCreacion = fechaCreacion;
+    }
+
     public LocalDateTime getFechaCambioEstado() {
         return fechaCambioEstado;
     }
 
+    public void setFechaCambioEstado(LocalDateTime fechaCambioEstado) {
+        this.fechaCambioEstado = fechaCambioEstado;
+    }
+
     public String getMotivoCancelacion() {
         return motivoCancelacion;
+    }
+
+    public void setMotivoCancelacion(String motivoCancelacion) {
+        this.motivoCancelacion = motivoCancelacion;
     }
 }

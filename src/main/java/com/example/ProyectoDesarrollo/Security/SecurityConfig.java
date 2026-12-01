@@ -48,8 +48,25 @@ public class SecurityConfig {
                         .requestMatchers("/", "/login", "/registro", "/error", "/css/**", "/js/**",
                                 "/images/**", "/favicon.ico").permitAll()
 
+                        // Observabilidad y documentación.
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+
+                        // Paquetes: el creador, el administrador y el proveedor pueden consultarlos.
+                        .requestMatchers("/api/paquetes", "/api/paquetes/**",
+                                "/api/v1/paquetes", "/api/v1/paquetes/**",
+                                "/api/detalle", "/api/detalle/**",
+                                "/api/v1/detalle", "/api/v1/detalle/**",
+                                "/paquete/qr", "/paquete/qr/**",
+                                "/operaciones/paquetes", "/operaciones/paquetes/**")
+                                .hasAnyRole("ADMINISTRADOR", "USER", "PROVEEDOR")
+
                         // Operación (ADMINISTRADOR y USER): empaquetado, escáner y API de QR
                         .requestMatchers("/paquete", "/paquete/**", "/escaner", "/escaner/**", "/api/**")
+                                .hasAnyRole("ADMINISTRADOR", "USER")
+
+                        // Empaquetado y lectura de QR: solo roles operativos
+                        .requestMatchers("/operaciones/empaquetador", "/operaciones/qr", "/operaciones/qr/**")
                                 .hasAnyRole("ADMINISTRADOR", "USER")
 
                         // Administración: solo ADMINISTRADOR
@@ -87,7 +104,7 @@ public class SecurityConfig {
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "default-src 'self'; base-uri 'self'; form-action 'self'; "
                                         + "frame-ancestors 'none'; img-src 'self' data:; "
-                                        + "style-src 'self'; script-src 'self'; connect-src 'self'; "
+                                        + "style-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; connect-src 'self'; "
                                         + "media-src 'self' blob:; object-src 'none'"))
                         .frameOptions(frame -> frame.deny())
                         .contentTypeOptions(contentType -> {})

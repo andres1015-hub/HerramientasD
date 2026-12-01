@@ -35,6 +35,8 @@ public class Usuario {
     @Enumerated(EnumType.STRING)
     @Column(name = "estado",nullable=false,length =30)
     private Usuario.Estado estado;
+    @Column(name = "direccion", nullable = false, length = 255)
+    private String direccion;
     @OneToMany(mappedBy = "usuario")
     private List<Paquete>paquete=new ArrayList<>();
 
@@ -100,6 +102,10 @@ public class Usuario {
     public Estado getEstado() {return estado;}
 
     public void setEstado(Estado estado){this.estado=estado;}
+
+    public String getDireccion() { return direccion; }
+
+    public void setDireccion(String direccion) { this.direccion = direccion; }
 
     public List<Paquete> getDetalles() {
         return paquete;

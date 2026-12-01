@@ -29,7 +29,7 @@ import java.util.List;
 
 /** Administración de usuarios (solo ADMINISTRADOR, validado en el servicio). */
 @RestController
-@RequestMapping("/api/usuarios")
+@RequestMapping({"/api/usuarios", "/api/v1/usuarios"})
 @RequiredArgsConstructor
 public class UsuarioApiController {
 

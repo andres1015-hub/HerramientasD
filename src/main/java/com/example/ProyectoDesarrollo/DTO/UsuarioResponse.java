@@ -9,6 +9,7 @@ public class UsuarioResponse {
     private String nombre;
     private String apellido;
     private String dni;
+    private String direccion;
     private String rol;
     private String estado;
 
@@ -18,6 +19,7 @@ public class UsuarioResponse {
         dto.nombre = u.getNombre();
         dto.apellido = u.getApelllido();
         dto.dni = u.getDNI();
+        dto.direccion = u.getDireccion();
         dto.rol = u.getRol() != null ? u.getRol().name() : null;
         dto.estado = u.getEstado() != null ? u.getEstado().name() : null;
         return dto;
@@ -27,6 +29,7 @@ public class UsuarioResponse {
     public String getNombre() { return nombre; }
     public String getApellido() { return apellido; }
     public String getDni() { return dni; }
+    public String getDireccion() { return direccion; }
     public String getRol() { return rol; }
     public String getEstado() { return estado; }
 }

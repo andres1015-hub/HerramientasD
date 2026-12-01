@@ -1,9 +1,9 @@
 package com.example.ProyectoDesarrollo.DTO;
 
-import com.example.ProyectoDesarrollo.Models.DetallePackage;
 import com.example.ProyectoDesarrollo.Models.Paquete;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /** Fila del listado de paquetes (sin el detalle de cada artículo). */
@@ -22,9 +22,13 @@ public class PaqueteResumenResponse {
     private String motivoCancelacion;
     private int productos;
     private int totalUnidades;
-    private double total;
+    private BigDecimal total = BigDecimal.ZERO;
 
-    public static PaqueteResumenResponse from(Paquete p) {
+    /**
+     * Construye la fila con los agregados calculados en la base de datos, evitando
+     * cargar los detalles de cada paquete (N+1) durante la paginación.
+     */
+    public static PaqueteResumenResponse from(Paquete p, long productos, long totalUnidades, BigDecimal total) {
         PaqueteResumenResponse dto = new PaqueteResumenResponse();
         dto.idPaquete = p.getIdPaquete();
         dto.nPedido = p.getnPedido();
@@ -36,15 +40,9 @@ public class PaqueteResumenResponse {
         dto.fechaCreacion = p.getFechaCreacion();
         dto.fechaCambioEstado = p.getFechaCambioEstado();
         dto.motivoCancelacion = p.getMotivoCancelacion();
-        if (p.getDetalles() != null) {
-            dto.productos = p.getDetalles().size();
-            double suma = 0;
-            for (DetallePackage d : p.getDetalles()) {
-                dto.totalUnidades += d.getCantidad();
-                suma += d.getCantidad() * d.getPrecioUnitario();
-            }
-            dto.total = Math.round(suma * 100.0) / 100.0;
-        }
+        dto.productos = (int) productos;
+        dto.totalUnidades = (int) totalUnidades;
+        dto.total = total != null ? total : BigDecimal.ZERO;
         return dto;
     }
 
@@ -58,5 +56,5 @@ public class PaqueteResumenResponse {
     public String getMotivoCancelacion() { return motivoCancelacion; }
     public int getProductos() { return productos; }
     public int getTotalUnidades() { return totalUnidades; }
-    public double getTotal() { return total; }
+    public BigDecimal getTotal() { return total; }
 }

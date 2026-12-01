@@ -2,6 +2,7 @@ package com.example.ProyectoDesarrollo.Models;
 import jakarta.persistence.*;
 import org.hibernate.annotations.BatchSize;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,8 +22,8 @@ public class Producto {
     private int stock;
     @Column(name="tipo",nullable = false,length = 30)
     private String tipo;
-    @Column(name = "precio",nullable = false,length = 50)
-    private double precio;
+    @Column(name = "precio", nullable = false, precision = 12, scale = 2)
+    private BigDecimal precio;
 
     /** false = producto retirado del catálogo (baja lógica; conserva su historial). */
     @Column(name = "activo", nullable = false, columnDefinition = "boolean default true")
@@ -38,7 +39,7 @@ public class Producto {
     public Producto() {
     }
 
-    public Producto(long idProducto, String nombre, int stock, String tipo, double precio, List<DetallePackage> detalles) {
+    public Producto(long idProducto, String nombre, int stock, String tipo, BigDecimal precio, List<DetallePackage> detalles) {
         this.idProducto = idProducto;
         this.nombre = nombre;
         this.stock = stock;
@@ -79,11 +80,11 @@ public class Producto {
         this.tipo = tipo;
     }
 
-    public double getPrecio() {
+    public BigDecimal getPrecio() {
         return precio;
     }
 
-    public void setPrecio(double precio) {
+    public void setPrecio(BigDecimal precio) {
         this.precio = precio;
     }
 

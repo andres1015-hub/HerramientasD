@@ -3,6 +3,7 @@ package com.example.ProyectoDesarrollo.DTO;
 import com.example.ProyectoDesarrollo.Models.DetallePackage;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public class DetallePackageResponse {
@@ -19,12 +20,13 @@ public class DetallePackageResponse {
     private String nPedido;
 
     private String estadoPaquete;
+    private String direccionEnvio;
 
     // Producto
     private Long idProducto;
     private String nombreProducto;
     private String tipoProducto;
-    private double precioUnitario;
+    private BigDecimal precioUnitario;
 
     // Usuario
     private Long idUsuario;
@@ -40,6 +42,7 @@ public class DetallePackageResponse {
         dto.codigoQR = d.getCodigoQR();
         dto.cantidad = d.getCantidad();
         dto.fechaEmision = d.getFechaEmision();
+        dto.direccionEnvio = d.getDireccionEnvio();
 
         if (d.getPaquete() != null) {
             dto.idPaquete = d.getPaquete().getIdPaquete();
@@ -84,6 +87,9 @@ public class DetallePackageResponse {
     public String getEstadoPaquete() { return estadoPaquete; }
     public void setEstadoPaquete(String estadoPaquete) { this.estadoPaquete = estadoPaquete; }
 
+    public String getDireccionEnvio() { return direccionEnvio; }
+    public void setDireccionEnvio(String direccionEnvio) { this.direccionEnvio = direccionEnvio; }
+
     public Long getIdProducto() { return idProducto; }
     public void setIdProducto(Long idProducto) { this.idProducto = idProducto; }
 
@@ -93,8 +99,8 @@ public class DetallePackageResponse {
     public String getTipoProducto() { return tipoProducto; }
     public void setTipoProducto(String tipoProducto) { this.tipoProducto = tipoProducto; }
 
-    public double getPrecioUnitario() { return precioUnitario; }
-    public void setPrecioUnitario(double precioUnitario) { this.precioUnitario = precioUnitario; }
+    public BigDecimal getPrecioUnitario() { return precioUnitario; }
+    public void setPrecioUnitario(BigDecimal precioUnitario) { this.precioUnitario = precioUnitario; }
 
     public Long getIdUsuario() { return idUsuario; }
     public void setIdUsuario(Long idUsuario) { this.idUsuario = idUsuario; }
