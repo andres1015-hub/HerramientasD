@@ -1,71 +1,71 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
-<section th:fragment="contenido">
-<div class="section-heading">
-<h2>Catálogo de productos</h2>
-<a th:href="@{/operaciones/gestion-productos}" sec:authorize="hasRole('ADMINISTRADOR')" class="button button-primary">Agregar producto</a>
-</div>
-<form method="get" th:action="@{/operaciones/productos}" class="ops-filters">
-<div class="field">
-<label for="nombre-form1">Buscar por nombre</label>
-<input id="nombre-form1" name="nombre" type="text" th:value="${filtro.nombre}" >
-</div>
-<div class="field">
-<label for="tipo-form1">Tipo</label>
-<select id="tipo-form1" name="tipo">
-<option value="">Todos</option>
-<option th:each="t : ${tipos}" th:value="${t}" th:text="${t}" th:selected="${t == filtro.tipo}">
-</option>
-</select>
-</div>
-<div sec:authorize="hasRole('ADMINISTRADOR')">
-<div class="field">
-<label for="activo-form1">Disponibilidad</label>
-<select id="activo-form1" name="activo">
-<option value="">Todos</option>
-<option value="true" th:selected="${filtro.activo == true}">Activos</option>
-<option value="false" th:selected="${filtro.activo == false}">Inactivos</option>
-</select>
-</div>
-</div>
-<label>
-<input type="checkbox" name="stockBajo" value="true" th:checked="${filtro.stockBajo}"> Bajo el mínimo</label>
-<button class="button button-primary" type="submit">Aplicar filtros</button>
-<a class="button button-secondary" th:href="@{/operaciones/productos}">Limpiar</a>
-</form>
-<p class="stock-notice" sec:authorize="hasRole('ADMINISTRADOR')" th:text="${alertas + ' productos requieren reposición según su mínimo'}">
-</p>
-<div class="field client-filter" hidden data-client-control>
-    <label for="catalogo-local">Buscar en esta página</label>
-    <input id="catalogo-local" type="search" data-filter-input="catalogo" aria-describedby="catalogo-resultados" placeholder="Escribe un nombre…">
-    <p id="catalogo-resultados" class="field-help" data-filter-status="catalogo" role="status">
-</p>
-</div>
-<div class="ops-product-grid">
-<article class="panel ops-product" data-filter-group="catalogo" th:attr="data-filter-name=${p.nombre}" th:each="p : ${paginaDatos.contenido}">
-<p class="eyebrow" th:text="${'ART. ' + p.idProducto + ' / ' + p.tipo}">
-</p>
-<h3 th:text="${p.nombre}">
-</h3>
-<p class="ops-price" th:text="${'S/ ' + #numbers.formatDecimal(p.precio,1,'COMMA',2,'POINT')}">
-</p>
-<span class="status-badge" th:text="${p.activo ? 'Activo' : 'Inactivo'}">
-</span>
-<p th:text="${p.stock + ' disponibles · Mínimo ' + p.stockMinimo}">
-</p>
-<div class="stock-meter" th:classappend="${p.stock == 0 ? 'stock-empty' : (p.stock &lt;= p.stockMinimo ? 'stock-low' : 'stock-healthy')}">
-    <meter min="0" th:max="${p.stockMinimo > 0 ? p.stockMinimo * 2 : 1}" th:value="${p.stock}" th:attr="aria-label=${'Stock de ' + p.nombre + ': ' + p.stock + ', mínimo ' + p.stockMinimo}">
-</meter>
-    <span class="stock-replenish" th:if="${p.stock &lt;= p.stockMinimo}">Reponer</span>
-</div>
-<a class="button button-primary" sec:authorize="hasAnyRole('ADMINISTRADOR','USER')" th:if="${p.activo and p.stock > 0}" th:href="@{/operaciones/empaquetador(nombre=${p.nombre})}">Seleccionar</a>
-<div class="ops-actions" sec:authorize="hasRole('ADMINISTRADOR')">
-<a class="button button-secondary" th:href="@{/operaciones/gestion-productos(editar=${p.idProducto})}">Editar / existencias</a>
-<a class="button button-secondary" th:href="@{/operaciones/movimientos(idProducto=${p.idProducto})}">Historial</a>
-</div>
-</article>
-</div>
+<section th:fragment="contenido" class="catalog-section">
+    <div class="section-heading">
+        <div><p class="eyebrow">Inventario</p><h2>Productos disponibles</h2></div>
+        <a th:href="@{/operaciones/gestion-productos}" sec:authorize="hasRole('ADMINISTRADOR')" class="button button-primary"><span aria-hidden="true">＋</span> Nuevo producto</a>
+    </div>
+    <form method="get" th:action="@{/operaciones/productos}" class="ops-filters catalog-toolbar" data-catalog-form>
+        <div class="field search-field">
+            <label class="visually-hidden" for="nombre-form1">Buscar productos</label>
+            <svg class="icon" aria-hidden="true"><use href="#icon-buscar"/></svg>
+            <input id="nombre-form1" name="nombre" type="search" data-filter-input="catalogo" th:value="${filtro.nombre}" placeholder="Buscar por nombre…" aria-describedby="catalogo-resultados">
+            <p id="catalogo-resultados" class="visually-hidden" data-filter-status="catalogo" role="status"></p>
+        </div>
+        <div class="field"><label class="visually-hidden" for="tipo-form1">Tipo de producto</label>
+            <select id="tipo-form1" name="tipo" aria-label="Filtrar por tipo">
+                <option value="">Todos los tipos</option>
+                <option th:each="t : ${tipos}" th:value="${t}" th:text="${t}" th:selected="${t == filtro.tipo}"></option>
+            </select>
+        </div>
+        <div class="field" sec:authorize="hasRole('ADMINISTRADOR')"><label class="visually-hidden" for="activo-form1">Disponibilidad</label>
+            <select id="activo-form1" name="activo" aria-label="Filtrar por disponibilidad">
+                <option value="">Todos los estados</option><option value="true" th:selected="${filtro.activo == true}">Activo</option><option value="false" th:selected="${filtro.activo == false}">Inactivo</option>
+            </select>
+        </div>
+        <label class="filter-toggle"><input type="checkbox" name="stockBajo" value="true" data-catalog-filter th:checked="${filtro.stockBajo}"><span>Bajo el mínimo</span></label>
+        <button class="button button-primary" type="submit">Buscar</button>
+        <a class="button button-secondary" th:href="@{/operaciones/productos}">Limpiar</a>
+        <div class="catalog-view-toggle" role="group" aria-label="Presentación del catálogo">
+            <button type="button" data-catalog-view="grid" aria-label="Vista cuadrícula" aria-pressed="true">Cuadrícula</button>
+            <button type="button" data-catalog-view="list" aria-label="Vista lista" aria-pressed="false">Lista</button>
+        </div>
+    </form>
+    <p class="stock-notice" sec:authorize="hasRole('ADMINISTRADOR')" th:text="${alertas + ' productos requieren reposición según su mínimo'}"></p>
+    <div class="ops-product-grid" data-catalog-grid>
+        <article class="panel ops-product" data-filter-group="catalogo" data-product-card
+                 th:attr="data-filter-name=${p.nombre},data-product-name=${p.nombre},data-product-type=${p.tipo},data-stock=${p.stock},data-stock-minimum=${p.stockMinimo}"
+                 th:each="p : ${paginaDatos.contenido}">
+            <div class="product-card-art">
+                <span class="product-initial" data-product-initial aria-hidden="true" th:text="${#strings.substring(p.nombre,0,1)}">P</span>
+                <span class="product-art-label" th:text="${p.tipo}">Tipo</span>
+            </div>
+            <div class="product-card-content">
+                <div class="product-card-heading">
+                    <h3 th:text="${p.nombre}">Producto</h3>
+                    <p class="ops-price" th:text="${'S/ ' + #numbers.formatDecimal(p.precio,1,'COMMA',2,'POINT')}">S/ 0.00</p>
+                </div>
+                <div class="product-card-meta">
+                    <span class="pill" th:classappend="${p.stock == 0 ? 'pill--coral' : (p.stock &lt;= p.stockMinimo ? 'pill--amber' : (p.activo ? 'pill--green' : 'pill--gray'))}">
+                        <span class="pill-dot"></span><span th:text="${p.stock == 0 ? 'Agotado' : (p.stock &lt;= p.stockMinimo ? 'Stock bajo' : (p.activo ? 'Activo' : 'Inactivo'))}">Activo</span>
+                    </span>
+                    <span class="product-stock-copy" th:text="${p.stock + ' disponibles · Mínimo ' + p.stockMinimo}">0 disponibles</span>
+                </div>
+                <div class="product-stock-track" role="img" th:attr="aria-label=${'Stock de ' + p.nombre + ': ' + p.stock + ', mínimo ' + p.stockMinimo}"><span data-stock-bar></span></div>
+                <a class="button button-primary" sec:authorize="hasAnyRole('ADMINISTRADOR','USER')" th:if="${p.activo and p.stock > 0}" th:href="@{/operaciones/empaquetador(nombre=${p.nombre})}">Seleccionar para pedido <span aria-hidden="true">→</span></a>
+                <div class="ops-actions" sec:authorize="hasRole('ADMINISTRADOR')">
+                    <a class="icon-button" data-icon-action th:href="@{/operaciones/gestion-productos(editar=${p.idProducto})}" th:attr="aria-label=${'Editar ' + p.nombre}" title="Editar producto"><svg class="icon" aria-hidden="true"><use href="#icon-caja"/></svg></a>
+                    <a class="icon-button" data-icon-action th:href="@{/operaciones/movimientos(idProducto=${p.idProducto})}" th:attr="aria-label=${'Ver movimientos de ' + p.nombre}" title="Ver movimientos"><svg class="icon" aria-hidden="true"><use href="#icon-movimientos"/></svg></a>
+                </div>
+            </div>
+        </article>
+    </div>
+    <div class="empty-state" th:if="${#lists.isEmpty(paginaDatos.contenido)}">
+        <svg class="empty-illustration" aria-hidden="true"><use href="#icon-caja"/></svg>
+        <h2>No encontramos productos con esos filtros</h2><p>Prueba otra búsqueda o registra un producto para iniciar tu catálogo.</p>
+        <a class="button button-primary" sec:authorize="hasRole('ADMINISTRADOR')" th:href="@{/operaciones/gestion-productos}">Crear producto</a>
+    </div>
 </section>
 </body>
 </html>
