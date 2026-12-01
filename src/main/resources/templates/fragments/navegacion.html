@@ -4,7 +4,7 @@
     <link th:fragment="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='4'%20fill='%23285442'/%3E%3Cpath%20d='m8%2011%208-4%208%204v10l-8%204-8-4Z%20M8%2011l8%204%208-4%20M16%2015v10'%20fill='none'%20stroke='%23fff'%20stroke-width='1.5'/%3E%3C/svg%3E">
 </head>
 <body>
-<th:block th:fragment="cabecera(vista)">    <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<th:block th:fragment="cabecera(vista)">    <svg class="icon-library" th:fragment="iconos" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <symbol id="icon-catalogo" viewBox="0 0 24 24">
 <rect x="3" y="3" width="7" height="7" rx="1"/>
 <rect x="14" y="3" width="7" height="7" rx="1"/>
@@ -46,33 +46,70 @@
 <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/>
 <circle cx="12" cy="10" r="3"/>
 </symbol>
+        <symbol id="icon-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></symbol>
+        <symbol id="icon-auditoria" viewBox="0 0 24 24"><path d="M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h5"/></symbol>
+        <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z"/></symbol>
+        <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2 M12 20v2 M4.93 4.93l1.42 1.42 M17.65 17.65l1.42 1.42 M2 12h2 M20 12h2 M4.93 19.07l1.42-1.42 M17.65 6.35l1.42-1.42"/></symbol>
+        <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
 </svg>
-<header class="site-header workspace-header">
-<a class="brand" th:href="@{/}">HerramientasD<span class="brand-caption">Gestión interna</span>
-</a>
-<button class="button button-secondary nav-toggle" type="button" aria-expanded="false" aria-controls="navegacion-principal" hidden data-nav-toggle>
-<span aria-hidden="true">☰</span> Menú</button>
-<nav id="navegacion-principal" class="java-nav" aria-label="Navegación principal">
-<a th:href="@{/}" th:attr="aria-current=${vista == 'panel' or vista == 'inicio' ? 'page' : null}">Inicio</a>
-<th:block sec:authorize="hasAnyRole('ADMINISTRADOR','USER')">
-<a th:href="@{/operaciones/empaquetador}" th:attr="aria-current=${vista == 'empaquetador' ? 'page' : null}">Empaquetador</a>
-<a th:href="@{/operaciones/qr}" th:attr="aria-current=${vista == 'qr' ? 'page' : null}">Consultar QR</a>
-</th:block>
-<th:block sec:authorize="hasAnyRole('ADMINISTRADOR','USER','PROVEEDOR')">
-<a th:href="@{/operaciones/paquetes}" th:attr="aria-current=${vista == 'paquetes' ? 'page' : null}">Paquetes</a>
-</th:block>
-<a sec:authorize="isAuthenticated()" th:href="@{/operaciones/productos}" th:attr="aria-current=${vista == 'productos' ? 'page' : null}">Inventario</a>
-<th:block sec:authorize="hasRole('ADMINISTRADOR')">
-<a th:href="@{/operaciones/gestion-productos}" th:attr="aria-current=${vista == 'gestion-productos' ? 'page' : null}">Nuevo producto</a>
-<a th:href="@{/operaciones/usuarios}" th:attr="aria-current=${vista == 'usuarios' ? 'page' : null}">Usuarios</a>
-<a th:href="@{/operaciones/movimientos}" th:attr="aria-current=${vista == 'movimientos' ? 'page' : null}">Movimientos</a>
-<a th:href="@{/operaciones/auditoria}" th:attr="aria-current=${vista == 'auditoria' ? 'page' : null}">Auditoría</a>
-</th:block>
-<a sec:authorize="isAuthenticated()" th:href="@{/operaciones/cuenta}" th:attr="aria-current=${vista == 'cuenta' ? 'page' : null}">Mi cuenta</a>
+<header class="site-header public-header">
+<a class="brand" th:href="@{/}"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-caja"/></svg></span><span>HerramientasD<span class="brand-caption">Gestión interna</span></span></a>
+<nav class="public-nav" aria-label="Navegación pública">
+<a th:href="@{/login}" sec:authorize="isAnonymous()">Iniciar sesión</a>
+<a class="button button-primary" th:href="@{/registro}" sec:authorize="isAnonymous()">Crear cuenta</a>
+<a class="button button-primary" th:href="@{/operaciones/productos}" sec:authorize="isAuthenticated()">Abrir catálogo</a>
 </nav>
-<form sec:authorize="isAuthenticated()" method="post" th:action="@{/logout}">
-<button class="button button-secondary" type="submit">Cerrar sesión</button>
-</form>
+</header>
+</th:block>
+
+<th:block th:fragment="sidebar(vista)">
+<th:block th:replace="~{fragments/navegacion :: iconos}"/>
+<button class="drawer-overlay" type="button" aria-label="Cerrar menú" data-nav-overlay hidden></button>
+<aside id="sidebar" class="app-sidebar" aria-label="Menú principal">
+    <a class="sidebar-brand" th:href="@{/operaciones/panel}">
+        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-caja"/></svg></span>
+        <span>HerramientasD<span class="brand-caption">Gestión interna</span></span>
+    </a>
+    <nav class="sidebar-nav" aria-label="Secciones">
+        <p class="nav-group-title">Operación</p>
+        <a class="sidebar-link" th:href="@{/operaciones/panel}" sec:authorize="hasRole('ADMINISTRADOR')" th:attr="aria-current=${vista == 'panel' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-home"/></svg><span>Inicio</span></a>
+        <a class="sidebar-link" th:href="@{/}" sec:authorize="!hasRole('ADMINISTRADOR')" th:attr="aria-current=${vista == 'inicio' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-home"/></svg><span>Inicio</span></a>
+        <th:block sec:authorize="hasAnyRole('ADMINISTRADOR','USER')">
+            <a class="sidebar-link" th:href="@{/operaciones/empaquetador}" th:attr="aria-current=${vista == 'empaquetador' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-caja"/></svg><span>Empaquetador</span></a>
+            <a class="sidebar-link" th:href="@{/operaciones/qr}" th:attr="aria-current=${vista == 'qr' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-qr"/></svg><span>Consultar QR</span></a>
+        </th:block>
+        <a class="sidebar-link" th:href="@{/operaciones/paquetes}" sec:authorize="hasAnyRole('ADMINISTRADOR','USER','PROVEEDOR')" th:attr="aria-current=${vista == 'paquetes' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-paquete"/></svg><span>Paquetes</span></a>
+        <p class="nav-group-title">Inventario</p>
+        <a class="sidebar-link" th:href="@{/operaciones/productos}" sec:authorize="isAuthenticated()" th:attr="aria-current=${vista == 'productos' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-catalogo"/></svg><span>Catálogo</span></a>
+        <th:block sec:authorize="hasRole('ADMINISTRADOR')">
+            <a class="sidebar-link" th:href="@{/operaciones/gestion-productos}" th:attr="aria-current=${vista == 'gestion-productos' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-caja"/></svg><span>Nuevo producto</span></a>
+            <a class="sidebar-link" th:href="@{/operaciones/movimientos}" th:attr="aria-current=${vista == 'movimientos' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-movimientos"/></svg><span>Movimientos</span></a>
+            <p class="nav-group-title">Administración</p>
+            <a class="sidebar-link" th:href="@{/operaciones/usuarios}" th:attr="aria-current=${vista == 'usuarios' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-usuarios"/></svg><span>Usuarios</span></a>
+            <a class="sidebar-link" th:href="@{/operaciones/auditoria}" th:attr="aria-current=${vista == 'auditoria' ? 'page' : null}"><svg class="icon" aria-hidden="true"><use href="#icon-auditoria"/></svg><span>Auditoría</span></a>
+        </th:block>
+    </nav>
+    <div class="sidebar-account">
+        <div class="sidebar-user"><span class="user-avatar" aria-hidden="true" th:text="${#strings.substring(#authentication.name,0,1)}">U</span><span class="sidebar-user-copy"><strong>Sesión activa</strong><span th:text="${#authentication.name}">Usuario</span></span></div>
+        <span class="pill pill--violet sidebar-role" sec:authorize="hasRole('ADMINISTRADOR')"><span class="pill-dot"></span>Administrador</span>
+        <span class="pill pill--sky sidebar-role" sec:authorize="hasRole('USER')"><span class="pill-dot"></span>Usuario</span>
+        <span class="pill pill--amber sidebar-role" sec:authorize="hasRole('PROVEEDOR')"><span class="pill-dot"></span>Proveedor</span>
+        <a class="sidebar-account-link" th:href="@{/operaciones/cuenta}" th:attr="aria-current=${vista == 'cuenta' ? 'page' : null}">Mi cuenta</a>
+        <form method="post" th:action="@{/logout}" class="sidebar-logout"><button type="submit" class="sidebar-account-link">Cerrar sesión <span aria-hidden="true">↗</span></button></form>
+    </div>
+</aside>
+</th:block>
+
+<th:block th:fragment="topbar(titulo,seccion)">
+<header class="workspace-topbar">
+    <div class="topbar-leading">
+        <button class="icon-button nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Abrir menú" data-nav-toggle><span class="hamburger" aria-hidden="true"></span></button>
+        <div class="breadcrumb"><span>HerramientasD</span><span aria-hidden="true">/</span><strong th:text="${titulo}">Operación</strong></div>
+    </div>
+    <div class="topbar-actions">
+        <span class="today-label" data-current-date aria-label="Fecha de hoy"></span>
+        <button class="icon-button theme-toggle" type="button" data-theme-toggle aria-label="Activar modo oscuro" aria-pressed="false"><svg class="icon theme-icon-light" aria-hidden="true"><use href="#icon-moon"/></svg><svg class="icon theme-icon-dark" aria-hidden="true"><use href="#icon-sun"/></svg></button>
+    </div>
 </header>
 </th:block>
 </body>
