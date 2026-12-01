@@ -44,9 +44,6 @@ public class DataSeeder {
                 System.out.println(">>> Usuario insertado");
             } else {
                 u = ur.findByDNI("01234567").orElseThrow();
-                if (u.getDireccion() == null || u.getDireccion().isBlank()) {
-                    u.setDireccion("Jr. Ejemplo 456, Lima");
-                }
                 u.setPassword(encoder.encode(demoAdminPassword));
                 ur.save(u);
                 System.out.println(">>> Usuario ya existe, no se inserta");

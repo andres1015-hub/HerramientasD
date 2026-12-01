@@ -35,9 +35,6 @@ public class DataInitializer {
                 repo.save(u);
             } else {
                 Usuario u = repo.findByDNI("12345678").orElseThrow();
-                if (u.getDireccion() == null || u.getDireccion().isBlank()) {
-                    u.setDireccion("Av. Demo 123, Lima");
-                }
                 u.setPassword(encoder.encode(demoAdminPassword));
                 repo.save(u);
             }
