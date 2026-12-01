@@ -30,7 +30,7 @@ import java.security.Principal;
 import java.time.LocalDate;
 import java.util.*;
 
-/** Adaptadores MVC: formularios HTML y servicios Java existentes, sin código cliente. */
+/** Adaptadores MVC: formularios HTML y servicios Java existentes. */
 @Controller
 @RequestMapping("/operaciones")
 @RequiredArgsConstructor
@@ -103,8 +103,12 @@ public class OperacionesWebController {
             case "productos" -> {
                 pagina = inventario.buscarPaginado(f.nombre, f.tipo, f.activo, f.stockBajo, f.pagina, f.tamanio);
                 model.addAttribute("tipos", inventario.tipos());
-                if (f.editar != null) { administrador(); model.addAttribute("edicion", ProductoResponse.from(inventario.obtenerPorId(f.editar))); }
                 if (admin()) model.addAttribute("alertas", inventario.productosEnAlerta().size());
+            }
+            case "gestion-productos" -> {
+                administrador();
+                model.addAttribute("tipos", inventario.tipos());
+                if (f.editar != null) model.addAttribute("edicion", ProductoResponse.from(inventario.obtenerPorId(f.editar)));
             }
             case "usuarios" -> {
                 administrador();
@@ -132,6 +136,7 @@ public class OperacionesWebController {
                     model.addAttribute("errorOperacion", "Usa el filtro de producto para mostrar hasta 500 artículos por pedido.");
                     if (productos.size() > 500) productos = productos.subList(0, 500);
                 }
+                model.addAttribute("perfil", UsuarioResponse.from(usuarios.obtenerPerfil(principal.getName())));
                 model.addAttribute("productos", productos);
                 if (f.detalle != null) model.addAttribute("pedidoDetalle", paquetes.obtenerPorId(f.detalle));
             }
@@ -149,6 +154,44 @@ public class OperacionesWebController {
             parametros.set("pagina", String.valueOf(f.pagina + 1));
             model.addAttribute("siguiente", enlace(seccion, parametros));
         }
+        model.addAttribute("titulo", switch (seccion) {
+            case "panel" -> "Panel general";
+            case "productos" -> "Catálogo de productos";
+            case "gestion-productos" -> "Gestión de productos";
+            case "usuarios" -> "Equipo y accesos";
+            case "paquetes" -> "Historial de paquetes";
+            case "movimientos" -> "Movimientos de inventario";
+            case "auditoria" -> "Auditoría de operaciones";
+            case "cuenta" -> "Mi cuenta";
+            default -> "Empaquetador";
+        });
+        model.addAttribute("subtitulo", switch (seccion) {
+            case "panel" -> "Este es el pulso de tu operación hoy.";
+            case "productos" -> "Controla existencias, estados y disponibilidad desde un solo lugar.";
+            case "gestion-productos" -> "Completa los datos y revisa la vista previa antes de guardar.";
+            case "usuarios" -> "Administra las personas, sus roles y el acceso al sistema.";
+            case "paquetes" -> "Revisa pedidos enviados, entregas y direcciones asociadas.";
+            case "movimientos" -> "Sigue los cambios de inventario por producto y fecha.";
+            case "auditoria" -> "Consulta la actividad registrada para cada operación.";
+            case "cuenta" -> "Gestiona tus datos, seguridad y dirección de envío.";
+            default -> "Elige productos, revisa el total y genera los códigos QR del pedido.";
+        });
+        model.addAttribute("heroAccion", switch (seccion) {
+            case "panel" -> "Preparar pedido";
+            case "productos" -> "Nuevo producto";
+            case "gestion-productos" -> "Abrir catálogo";
+            case "paquetes" -> "Exportar CSV";
+            case "movimientos" -> "Exportar CSV";
+            default -> null;
+        });
+        model.addAttribute("heroAccionUrl", switch (seccion) {
+            case "panel" -> "/operaciones/empaquetador";
+            case "productos" -> "/operaciones/gestion-productos";
+            case "gestion-productos" -> "/operaciones/productos";
+            case "paquetes" -> "/operaciones/exportar/paquetes.csv";
+            case "movimientos" -> "/operaciones/exportar/movimientos.csv";
+            default -> null;
+        });
         return "operaciones";
     }
 
@@ -171,17 +214,17 @@ public class OperacionesWebController {
 
     @PostMapping("/productos/crear") @PreAuthorize("hasRole('ADMINISTRADOR')")
     public String crearProducto(@Valid @ModelAttribute ProductoRequest datos, BindingResult v, RedirectAttributes flash) {
-        return guardar(v, () -> inventario.crear(datos), flash, "productos");
+        return guardar(v, () -> inventario.crear(datos), flash, v.hasErrors() ? "gestion-productos" : "productos");
     }
 
     @PostMapping("/productos/{id}/editar") @PreAuthorize("hasRole('ADMINISTRADOR')")
     public String editarProducto(@PathVariable Long id, @Valid @ModelAttribute ProductoActualizarRequest datos, BindingResult v, RedirectAttributes flash) {
-        return guardar(v, () -> inventario.actualizar(id, datos), flash, "productos?editar=" + id);
+        return guardar(v, () -> inventario.actualizar(id, datos), flash, "gestion-productos?editar=" + id);
     }
 
     @PostMapping("/productos/{id}/activo") @PreAuthorize("hasRole('ADMINISTRADOR')")
     public String activo(@PathVariable Long id, @RequestParam boolean activo, @RequestParam(defaultValue = "false") boolean confirmado, RedirectAttributes flash) {
-        return guardar(null, () -> { confirmar(confirmado); inventario.cambiarActivo(id, activo); }, flash, "productos");
+        return guardar(null, () -> { confirmar(confirmado); inventario.cambiarActivo(id, activo); }, flash, "gestion-productos?editar=" + id);
     }
 
     @PostMapping("/productos/{id}/movimiento") @PreAuthorize("hasRole('ADMINISTRADOR')")
@@ -194,7 +237,7 @@ public class OperacionesWebController {
                 case "AJUSTE" -> inventario.ajustarStock(id, datos.getCantidad());
                 default -> throw new DatosInvalidosException("Selecciona un movimiento válido");
             }
-        }, flash, "productos?editar=" + id);
+        }, flash, "gestion-productos?editar=" + id);
     }
 
     @PostMapping("/usuarios/crear") @PreAuthorize("hasRole('ADMINISTRADOR')")

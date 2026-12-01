@@ -1,1 +1,87 @@
-<!DOCTYPE html><html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><body><section th:fragment="contenido"><div class="ops-kpis"><article class="panel"><p class="eyebrow">Productos activos</p><p class="ops-value" th:text="${resumen.productosActivos}"></p></article><article class="panel"><p class="eyebrow">Inactivos</p><p class="ops-value" th:text="${resumen.productosInactivos}"></p></article><article class="panel"><p class="eyebrow">Agotados</p><p class="ops-value" th:text="${resumen.productosSinStock}"></p></article><article class="panel"><p class="eyebrow">Stock bajo</p><p class="ops-value" th:text="${resumen.productosStockBajo}"></p></article><article class="panel"><p class="eyebrow">Unidades disponibles</p><p class="ops-value" th:text="${resumen.unidadesEnStock}"></p></article><article class="panel"><p class="eyebrow">Valor del inventario</p><p class="ops-value" th:text="${'S/ ' + #numbers.formatDecimal(resumen.valorInventario,1,2)}"></p></article><article class="panel"><p class="eyebrow">Monto de paquetes no cancelados</p><p class="ops-value" th:text="${'S/ ' + #numbers.formatDecimal(resumen.montoPaquetesNoCancelados,1,2)}"></p></article></div><div class="ops-summary-grid"><section class="panel"><h2>Usuarios por estado</h2><dl class="ops-breakdown"><th:block th:each="entry : ${resumen.usuariosPorEstado}"><dt th:text="${entry.key}"></dt><dd th:text="${entry.value}"></dd></th:block></dl></section><section class="panel"><h2>Paquetes por estado</h2><dl class="ops-breakdown"><th:block th:each="entry : ${resumen.paquetesPorEstado}"><dt th:text="${entry.key}"></dt><dd th:text="${entry.value}"></dd></th:block></dl></section><section class="panel"><h2>Productos destacados</h2><div class="table-scroll" role="region" aria-label="Resultados" tabindex="0"><table class="ops-table" role="table"><thead><tr><th scope="col">Producto</th><th scope="col">Unidades</th></tr></thead><tbody><tr th:each="r : ${resumen.topProductos}"><td data-label="Producto" th:text="${r.nombre}"></td><td data-label="Unidades" th:text="${r.unidades}"></td></tr></tbody></table></div><p th:if="${#lists.isEmpty(resumen.topProductos)}">Aún no hay productos destacados.</p></section></div><a class="button button-secondary" th:href="@{/operaciones/exportar/productos.csv}">Exportar productos CSV</a></section></body></html>
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<section th:fragment="contenido" class="dashboard-content">
+    <section class="ops-kpis" aria-label="Indicadores del inventario">
+        <article class="panel kpi--brand">
+            <span class="kpi-icon"><svg class="icon" aria-hidden="true"><use href="#icon-catalogo"/></svg></span>
+            <span class="kpi-label">Productos activos</span><p class="ops-value" th:attr="data-count=${resumen.productosActivos}" th:text="${resumen.productosActivos}">0</p>
+            <span class="kpi-mini-track"><span data-kpi-progress="82"></span></span>
+        </article>
+        <article class="panel kpi--gray">
+            <span class="kpi-icon"><svg class="icon" aria-hidden="true"><use href="#icon-caja"/></svg></span>
+            <span class="kpi-label">Productos inactivos</span><p class="ops-value" th:attr="data-count=${resumen.productosInactivos}" th:text="${resumen.productosInactivos}">0</p>
+            <span class="kpi-mini-track"><span data-kpi-progress="38"></span></span>
+        </article>
+        <article class="panel kpi--coral">
+            <span class="kpi-icon"><svg class="icon" aria-hidden="true"><use href="#icon-alerta"/></svg></span>
+            <span class="kpi-label">Agotados</span><p class="ops-value" th:attr="data-count=${resumen.productosSinStock}" th:text="${resumen.productosSinStock}">0</p>
+            <span class="kpi-mini-track"><span data-kpi-progress="22"></span></span>
+        </article>
+        <article class="panel kpi--amber">
+            <span class="kpi-icon"><svg class="icon" aria-hidden="true"><use href="#icon-alerta"/></svg></span>
+            <span class="kpi-label">Stock bajo</span><p class="ops-value" th:attr="data-count=${resumen.productosStockBajo}" th:text="${resumen.productosStockBajo}">0</p>
+            <span class="kpi-mini-track"><span data-kpi-progress="45"></span></span>
+        </article>
+        <article class="panel kpi--sky">
+            <span class="kpi-icon"><svg class="icon" aria-hidden="true"><use href="#icon-movimientos"/></svg></span>
+            <span class="kpi-label">Unidades disponibles</span><p class="ops-value" th:attr="data-count=${resumen.unidadesEnStock}" th:text="${resumen.unidadesEnStock}">0</p>
+            <span class="kpi-mini-track"><span data-kpi-progress="68"></span></span>
+        </article>
+        <article class="panel kpi-featured">
+            <span class="kpi-icon"><svg class="icon" aria-hidden="true"><use href="#icon-caja"/></svg></span>
+            <span class="kpi-label">Valor del inventario</span><p class="ops-value" data-count-currency th:attr="data-count=${resumen.valorInventario}" th:text="${'S/ ' + #numbers.formatDecimal(resumen.valorInventario,1,2)}">S/ 0.00</p>
+            <span class="kpi-mini-track"><span data-kpi-progress="74"></span></span>
+        </article>
+        <article class="panel kpi--brand">
+            <span class="kpi-icon"><svg class="icon" aria-hidden="true"><use href="#icon-paquete"/></svg></span>
+            <span class="kpi-label">Monto de paquetes</span><p class="ops-value" data-count-currency th:attr="data-count=${resumen.montoPaquetesNoCancelados}" th:text="${'S/ ' + #numbers.formatDecimal(resumen.montoPaquetesNoCancelados,1,2)}">S/ 0.00</p>
+            <span class="kpi-mini-track"><span data-kpi-progress="60"></span></span>
+        </article>
+    </section>
+
+    <div class="ops-summary-grid">
+        <section class="panel donut-panel" data-chart aria-labelledby="users-chart-title">
+            <div class="donut-visual" data-donut aria-hidden="true"><div class="donut-center"><strong data-donut-total>0</strong><span>usuarios</span></div></div>
+            <div><h2 id="users-chart-title">Usuarios por estado</h2><div class="donut-legend">
+                <div class="donut-legend-row" th:each="entry : ${resumen.usuariosPorEstado}" th:attr="data-chart-value=${entry.value}">
+                    <span class="legend-name"><span class="legend-dot"></span><span class="pill" th:classappend="${entry.key == 'ACTIVO' ? 'pill--green' : (entry.key == 'INNACTIVO' ? 'pill--gray' : 'pill--coral')}"><span class="pill-dot"></span><span th:text="${entry.key == 'ACTIVO' ? 'Activo' : (entry.key == 'INNACTIVO' ? 'Inactivo' : 'Eliminado')}">Estado</span></span></span>
+                    <strong><span th:text="${entry.value}">0</span> <small data-chart-percent>0%</small></strong>
+                </div>
+            </div></div>
+        </section>
+        <section class="panel donut-panel" data-chart aria-labelledby="packages-chart-title">
+            <div class="donut-visual" data-donut aria-hidden="true"><div class="donut-center"><strong data-donut-total>0</strong><span>paquetes</span></div></div>
+            <div><h2 id="packages-chart-title">Paquetes por estado</h2><div class="donut-legend">
+                <div class="donut-legend-row" th:each="entry : ${resumen.paquetesPorEstado}" th:attr="data-chart-value=${entry.value}">
+                    <span class="legend-name"><span class="legend-dot"></span><span class="pill" th:classappend="${entry.key == 'Enviado' ? 'pill--sky' : (entry.key == 'Recibido' ? 'pill--green' : 'pill--coral')}"><span class="pill-dot"></span><span th:text="${entry.key}">Estado</span></span></span>
+                    <strong><span th:text="${entry.value}">0</span> <small data-chart-percent>0%</small></strong>
+                </div>
+            </div></div>
+        </section>
+        <section class="panel" aria-labelledby="featured-products-title">
+            <h2 id="featured-products-title">Productos destacados</h2>
+            <div class="featured-products">
+                <div class="featured-product" th:each="r : ${resumen.topProductos}" th:attr="data-featured-value=${r.unidades}">
+                    <span class="featured-product-name" th:text="${r.nombre}">Producto</span>
+                    <span class="featured-product-value" th:text="${r.unidades + ' unidades'}">0 unidades</span>
+                    <span class="featured-product-track"><span data-featured-bar></span></span>
+                </div>
+            </div>
+            <p th:if="${#lists.isEmpty(resumen.topProductos)}" class="field-help">Aún no hay productos destacados.</p>
+        </section>
+    </div>
+
+    <section class="panel" aria-labelledby="quick-actions-title">
+        <div class="section-heading"><h2 id="quick-actions-title">Accesos rápidos</h2><span class="pill pill--green"><span class="pill-dot"></span>Operación</span></div>
+        <div class="quick-actions">
+            <a class="quick-action" th:href="@{/operaciones/empaquetador}" sec:authorize="hasAnyRole('ADMINISTRADOR','USER')"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-caja"/></svg></span><strong>Preparar pedido</strong></a>
+            <a class="quick-action" th:href="@{/operaciones/paquetes}" sec:authorize="hasAnyRole('ADMINISTRADOR','USER')"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-qr"/></svg></span><strong>Escanear QR</strong></a>
+            <a class="quick-action" th:href="@{/operaciones/gestion-productos}" sec:authorize="hasRole('ADMINISTRADOR')"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-catalogo"/></svg></span><strong>Nuevo producto</strong></a>
+            <a class="quick-action" th:href="@{/operaciones/paquetes}" sec:authorize="hasAnyRole('ADMINISTRADOR','USER','PROVEEDOR')"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-paquete"/></svg></span><strong>Ver paquetes</strong></a>
+        </div>
+    </section>
+    <a class="button button-secondary" th:href="@{/operaciones/exportar/productos.csv}">Exportar productos CSV <span aria-hidden="true">↓</span></a>
+</section>
+</body>
+</html>

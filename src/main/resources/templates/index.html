@@ -1,1 +1,86 @@
-﻿<!DOCTYPE html><html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HerramientasD</title><link rel="stylesheet" th:href="@{/css/app.css}"></head><body><a class="skip-link" href="#contenido">Ir al contenido</a><th:block th:replace="~{fragments/navegacion :: cabecera('inicio')}"/><th:block th:if="${vistaInicial == 'registro'}"><th:block th:replace="~{registro :: contenido}"/></th:block><main id="contenido" class="workspace" th:unless="${vistaInicial == 'registro'}"><header class="page-heading"><div><p class="eyebrow">Operaciones / Inicio</p><h1>Tu espacio de trabajo.</h1><p>Elige tu siguiente tarea.</p></div></header><div class="service-grid"><a class="service-card" th:href="@{/operaciones/productos}"><h2>Catálogo de productos</h2><p>Consulta precios y existencias.</p></a><a class="service-card" th:href="@{/operaciones/cuenta}" sec:authorize="isAuthenticated()"><h2>Mi cuenta</h2><p>Administra tus datos personales y contraseña.</p></a><th:block sec:authorize="hasAnyRole('ADMINISTRADOR','USER')"><a class="service-card" th:href="@{/operaciones/empaquetador}"><h2>Empaquetador</h2><p>Prepara un pedido y genera sus códigos QR.</p></a></th:block><th:block sec:authorize="hasAnyRole('ADMINISTRADOR','USER','PROVEEDOR')"><a class="service-card" th:href="@{/operaciones/paquetes}"><h2>Historial de paquetes</h2><p>Consulta el estado de tus pedidos.</p></a></th:block><a class="button button-primary" th:href="@{/login}" sec:authorize="isAnonymous()">Iniciar sesión</a></div></main><footer class="site-footer"><span>HerramientasD</span><span>Uso interno</span></footer></body></html>
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>HerramientasD · Inventario y pedidos</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script defer th:src="@{/js/ui.js}"></script>
+    <th:block th:replace="~{fragments/navegacion :: favicon}"/>
+</head>
+<body class="home-page">
+<a class="skip-link" href="#contenido">Ir al contenido</a>
+<th:block th:replace="~{fragments/navegacion :: cabecera('inicio')}"/>
+
+<th:block th:if="${vistaInicial == 'registro'}">
+    <th:block th:replace="~{registro :: contenido}"/>
+</th:block>
+
+<main id="contenido" class="workspace home-workspace" th:unless="${vistaInicial == 'registro'}">
+    <section class="home-hero" aria-labelledby="home-title">
+        <div class="home-hero-copy">
+            <p class="eyebrow">Operaciones conectadas, en un solo lugar</p>
+            <p class="home-kicker"><span aria-hidden="true"></span> INVENTARIO · PEDIDOS · SEGUIMIENTO</p>
+            <h1 id="home-title">Empaqueta, rastrea y controla <span>tu inventario.</span></h1>
+            <p class="home-intro">Organiza productos, prepara pedidos y sigue cada paquete desde su creación hasta la entrega.</p>
+            <div class="home-actions">
+                <a class="button button-primary" th:href="@{/login}" sec:authorize="isAnonymous()">Iniciar sesión <span aria-hidden="true">→</span></a>
+                <a class="button button-secondary" th:href="@{/registro}" sec:authorize="isAnonymous()">Crear cuenta</a>
+                <a class="button button-primary" th:href="@{/operaciones/productos}" sec:authorize="isAuthenticated()">Abrir catálogo <span aria-hidden="true">→</span></a>
+            </div>
+            <p class="home-caption">Una ruta clara para cada producto, desde el inventario hasta la entrega.</p>
+        </div>
+        <div class="home-illustration-wrap">
+            <svg class="home-illustration" viewBox="0 0 520 410" role="img" aria-labelledby="workflow-title workflow-desc">
+                <title id="workflow-title">Inventario conectado con pedidos y códigos QR</title>
+                <desc id="workflow-desc">Cajas de productos, un paquete y su código QR unidos por flechas.</desc>
+                <defs>
+                    <linearGradient id="box-front" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#a9dfbe"/><stop offset="1" stop-color="#65b98a"/></linearGradient>
+                    <linearGradient id="box-side" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#74c095"/><stop offset="1" stop-color="#3e8a67"/></linearGradient>
+                    <linearGradient id="qr-panel" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e1f1e7"/></linearGradient>
+                    <filter id="soft-shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="14" stdDeviation="13" flood-color="#071a11" flood-opacity=".25"/></filter>
+                </defs>
+                <circle cx="278" cy="204" r="173" fill="#b7e5c8" fill-opacity=".11"/>
+                <circle cx="278" cy="204" r="132" fill="none" stroke="#d7f2df" stroke-opacity=".17"/>
+                <path d="M94 188c31-60 83-94 145-99m120 38c31 23 53 56 65 96M398 277c-31 49-82 80-140 84" fill="none" stroke="#b1e5c3" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 9"/>
+                <g filter="url(#soft-shadow)" transform="translate(58 124)">
+                    <path d="m0 43 73-35 76 34-73 38z" fill="#d6b77d"/>
+                    <path d="m0 43 76 37v91L0 132z" fill="url(#box-front)"/>
+                    <path d="m76 80 73-38v90l-73 39z" fill="url(#box-side)"/>
+                    <path d="m0 43 73-35 25 12-73 36z" fill="#edca8a"/>
+                    <path d="m25 56 72-36 18 9-73 36z" fill="#f5dba9"/>
+                    <path d="m65 75 18 9v38l-18-9z" fill="#d9f2e1" fill-opacity=".8"/>
+                </g>
+                <g filter="url(#soft-shadow)" transform="translate(218 78)">
+                    <path d="m0 38 62-30 66 31-63 32z" fill="#e5c991"/>
+                    <path d="m0 38 65 33v77L0 116z" fill="#8bcda4"/>
+                    <path d="m65 71 63-32v77l-63 32z" fill="#4b9b73"/>
+                    <path d="m0 38 62-30 22 10-62 31z" fill="#f5dba9"/>
+                    <path d="m44 61 20-10 22 11-21 11z" fill="#f7e6c3"/>
+                </g>
+                <g filter="url(#soft-shadow)" transform="translate(302 178)">
+                    <rect width="144" height="150" rx="22" fill="url(#qr-panel)"/>
+                    <rect x="21" y="20" width="102" height="102" rx="10" fill="#f7fbf8"/>
+                    <g fill="#204f3b">
+                        <path d="M31 30h27v27H31zM38 37v13h13V37zM87 30h27v27H87zM94 37v13h13V37zM31 79h27v27H31zM38 86v13h13V86z"/>
+                        <path d="M68 31h8v8h-8zM68 43h8v8h-8zM67 65h9v9h-9zM81 65h8v8h-8zM94 66h8v8h-8zM68 83h8v8h-8zM81 83h8v8h-8zM94 84h8v8h-8zM69 99h8v8h-8zM84 99h8v8h-8zM102 99h8v8h-8z"/>
+                    </g>
+                    <rect x="29" y="132" width="86" height="6" rx="3" fill="#bedfc9"/>
+                </g>
+                <g fill="#f0a83a"><circle cx="106" cy="83" r="6"/><circle cx="435" cy="129" r="5"/><circle cx="269" cy="352" r="5"/></g>
+                <g fill="#fff"><circle cx="184" cy="70" r="3"/><circle cx="463" cy="244" r="3"/><circle cx="180" cy="327" r="3"/></g>
+                <path d="m400 88 13-4-3 13" fill="none" stroke="#b1e5c3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="m226 350 12 7-12 6" fill="none" stroke="#b1e5c3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div class="illustration-chip"><span class="illustration-chip-dot"></span><span><strong>Todo conectado</strong><small>Del stock al seguimiento</small></span></div>
+        </div>
+    </section>
+    <section class="feature-grid" aria-label="Funciones principales">
+        <article class="feature-card"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-catalogo"/></svg></span><div><h3>Inventario en tiempo real</h3><p>Consulta productos, precios y niveles de existencias.</p></div></article>
+        <article class="feature-card"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-qr"/></svg></span><div><h3>Pedidos con QR</h3><p>Prepara paquetes y consulta su información con un código.</p></div></article>
+        <article class="feature-card"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-usuarios"/></svg></span><div><h3>Control por roles</h3><p>Herramientas organizadas según las tareas de cada persona.</p></div></article>
+    </section>
+</main>
+<footer class="site-footer"><span>HerramientasD</span><span>Gestión interna</span></footer>
+</body>
+</html>

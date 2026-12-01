@@ -1,1 +1,76 @@
-﻿<!DOCTYPE html><html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><body><section th:fragment="contenido"><form method="get" th:action="@{/operaciones/paquetes}" class="ops-filters"><div class="field"><label for="pedido-form1">Número de pedido</label><input id="pedido-form1" name="pedido" type="text" th:value="${filtro.pedido}" ></div><div class="field"><label for="estado-form1">Estado</label><select id="estado-form1" name="estado"><option value="" th:selected="${filtro.estado == ''}">Todos</option><option value="Enviado" th:selected="${filtro.estado == 'Enviado'}">Enviado</option><option value="Recibido" th:selected="${filtro.estado == 'Recibido'}">Recibido</option><option value="Cancelado" th:selected="${filtro.estado == 'Cancelado'}">Cancelado</option></select></div><div class="field"><label for="desde-form1">Desde</label><input id="desde-form1" name="desde" type="date" th:value="${filtro.desde}" ></div><div class="field"><label for="hasta-form1">Hasta</label><input id="hasta-form1" name="hasta" type="date" th:value="${filtro.hasta}" ></div><button class="button button-primary" type="submit">Aplicar filtros</button><a class="button button-secondary" th:href="@{/operaciones/paquetes}">Limpiar</a></form><th:block sec:authorize="hasAnyRole('ADMINISTRADOR','USER')"><button class="button button-primary" type="button" data-open-qr-scanner>Escanear QR con cámara</button><dialog class="ops-dialog qr-camera-dialog" data-qr-camera-dialog aria-labelledby="qr-camera-title"><div class="section-heading"><div><p class="eyebrow">Escáner de pedidos</p><h2 id="qr-camera-title">Leer código QR</h2></div><button class="button button-secondary" type="button" data-close-qr-camera>Cerrar</button></div><video class="qr-camera-video" data-qr-camera-video playsinline muted aria-label="Vista de la cámara"></video><p class="field-help" data-qr-camera-status role="status" aria-live="polite">Preparando cámara…</p></dialog><script th:src="@{/js/qr-camera.js}" defer></script></th:block><div sec:authorize="hasRole('ADMINISTRADOR')"><a class="button button-secondary" th:href="@{/operaciones/exportar/paquetes.csv(estado=${filtro.estado},pedido=${filtro.pedido},idProducto=${filtro.idProducto},tipo=${filtro.tipo},desde=${filtro.desde},hasta=${filtro.hasta})}">Exportar CSV</a></div><div class="table-scroll" role="region" aria-label="Resultados" tabindex="0"><table class="ops-table" role="table"><thead><tr><th scope="col">Pedido</th><th scope="col">Fecha</th><th scope="col">Persona</th><th scope="col">Unidades</th><th scope="col">Total</th><th scope="col">Estado</th><th scope="col">Detalle</th></tr></thead><tbody><tr th:each="p : ${paginaDatos.contenido}"><td data-label="Pedido" th:text="${p.nPedido}"></td><td data-label="Fecha" th:text="${p.fechaCreacion != null ? #temporals.format(p.fechaCreacion,'dd/MM/yyyy HH:mm') : '—'}"></td><td data-label="Persona" th:text="${p.nombreUsuario + ' ' + p.apellidoUsuario}"></td><td data-label="Unidades" th:text="${p.totalUnidades}"></td><td data-label="Total" th:text="${'S/ ' + #numbers.formatDecimal(p.total,1,2)}"></td><td data-label="Estado" th:text="${p.estado}"></td><td data-label="Detalle"><a class="button button-secondary" th:href="@{/operaciones/paquetes(detalle=${p.idPaquete})}">Detalle</a></td></tr></tbody></table></div><section class="section-block" th:if="${pedidoDetalle != null}"><h2 th:text="${'Pedido ' + pedidoDetalle.nPedido}"></h2><p th:text="${'Estado: ' + pedidoDetalle.estado}"></p><p th:if="${pedidoDetalle.motivoCancelacion != null}" th:text="${pedidoDetalle.motivoCancelacion}"></p><div class="table-scroll" role="region" aria-label="Resultados" tabindex="0"><table class="ops-table" role="table"><thead><tr><th scope="col">Artículo</th><th scope="col">Cantidad</th><th scope="col">Precio</th><th scope="col">Dirección de envío</th><th scope="col">QR</th></tr></thead><tbody><tr th:each="d : ${pedidoDetalle.detalles}"><td data-label="Artículo" th:text="${d.nombreProducto}"></td><td data-label="Cantidad" th:text="${d.cantidad}"></td><td data-label="Precio" th:text="${'S/ ' + #numbers.formatDecimal(d.precioUnitario,1,2)}"></td><td data-label="Dirección de envío" th:text="${d.direccionEnvio}"></td><td><a class="button button-secondary" th:href="@{/paquete/qr/{id}(id=${d.idDetalles})}">Ver QR</a></td></tr></tbody></table></div><div class="management-grid section-block" sec:authorize="hasAnyRole('ADMINISTRADOR','USER')" th:if="${pedidoDetalle.estado == 'Enviado'}"><section class="panel"><h3>Marcar recibido</h3><p>El cambio es definitivo.</p><form method="post" th:action="@{/operaciones/paquetes/{id}/estado(id=${pedidoDetalle.idPaquete})}" class="ops-form"><input type="hidden" name="estado" value="Recibido"><label class="confirmation"><input type="checkbox" name="confirmado" value="true" required> Confirmo esta operación</label><button class="button button-primary" type="submit">Marcar recibido</button></form></section><section class="panel"><h3>Cancelar pedido</h3><p>El servidor devuelve las existencias. Esta acción es definitiva.</p><form method="post" th:action="@{/operaciones/paquetes/{id}/estado(id=${pedidoDetalle.idPaquete})}" class="ops-form"><input type="hidden" name="estado" value="Cancelado"><div class="field"><label for="motivo-form3">Motivo de cancelación</label><input id="motivo-form3" name="motivo" type="text" required minlength="3" maxlength="255"></div><label class="confirmation"><input type="checkbox" name="confirmado" value="true" required> Confirmo esta operación</label><button class="button button-primary" type="submit">Cancelar pedido</button></form></section></div></section></section></body></html>
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<section th:fragment="contenido">
+    <form method="get" th:action="@{/operaciones/paquetes}" class="ops-filters">
+        <div class="field"><label for="pedido-form1">Número de pedido</label><input id="pedido-form1" name="pedido" type="search" th:value="${filtro.pedido}" placeholder="Ej. PED-1042"></div>
+        <div class="field"><label for="estado-form1">Estado</label><select id="estado-form1" name="estado"><option value="" th:selected="${filtro.estado == ''}">Todos los estados</option><option value="Enviado" th:selected="${filtro.estado == 'Enviado'}">Enviado</option><option value="Recibido" th:selected="${filtro.estado == 'Recibido'}">Recibido</option><option value="Cancelado" th:selected="${filtro.estado == 'Cancelado'}">Cancelado</option></select></div>
+        <div class="date-range"><div class="field"><label for="desde-form1">Desde</label><input id="desde-form1" name="desde" type="date" th:value="${filtro.desde}"></div><span aria-hidden="true">—</span><div class="field"><label for="hasta-form1">Hasta</label><input id="hasta-form1" name="hasta" type="date" th:value="${filtro.hasta}"></div></div>
+        <button class="button button-primary" type="submit">Aplicar filtros</button><a class="button button-secondary" th:href="@{/operaciones/paquetes}">Limpiar</a>
+    </form>
+    <th:block sec:authorize="hasAnyRole('ADMINISTRADOR','USER')">
+        <div class="qr-scan-cta">
+            <span class="home-card-icon" aria-hidden="true"><svg class="icon"><use href="#icon-qr"/></svg></span>
+            <div><strong>¿Tienes el QR de un pedido?</strong><p class="field-help">Escanéalo con la cámara para abrir su detalle al instante.</p></div>
+            <button class="button button-primary" type="button" data-open-qr-scanner>Escanear QR con cámara</button>
+        </div>
+        <dialog class="ops-dialog qr-camera-dialog" data-qr-camera-dialog aria-labelledby="qr-camera-title">
+            <div class="section-heading">
+                <div><p class="eyebrow">Escáner de pedidos</p><h2 id="qr-camera-title">Leer código QR</h2></div>
+                <button class="button button-secondary" type="button" data-close-qr-camera>Cerrar</button>
+            </div>
+            <video class="qr-camera-video" data-qr-camera-video playsinline muted aria-label="Vista de la cámara"></video>
+            <p class="field-help" data-qr-camera-status role="status" aria-live="polite">Preparando cámara…</p>
+        </dialog>
+        <script th:src="@{/js/qr-camera.js}" defer></script>
+    </th:block>
+    <div class="table-scroll" role="region" aria-label="Pedidos encontrados" tabindex="0">
+        <table class="ops-table package-table">
+            <thead><tr><th scope="col">Pedido</th><th scope="col">Fecha</th><th scope="col">Persona</th><th scope="col">Unidades</th><th scope="col">Total</th><th scope="col">Estado</th><th scope="col">Detalle</th></tr></thead>
+            <tbody>
+            <tr th:each="p : ${paginaDatos.contenido}">
+                <td data-label="Pedido"><span class="package-code" th:text="${p.nPedido}">PED-0000</span></td>
+                <td data-label="Fecha"><time class="relative-date" th:if="${p.fechaCreacion != null}" th:datetime="${#temporals.format(p.fechaCreacion,'yyyy-MM-dd HH:mm:ss')}" th:attr="data-relative-date=${#temporals.format(p.fechaCreacion,'yyyy-MM-dd HH:mm:ss')},title=${#temporals.format(p.fechaCreacion,'dd/MM/yyyy HH:mm')}">Fecha reciente</time><span th:unless="${p.fechaCreacion != null}">—</span></td>
+                <td data-label="Persona" th:text="${p.nombreUsuario + ' ' + p.apellidoUsuario}"></td>
+                <td data-label="Unidades" th:text="${p.totalUnidades}"></td>
+                <td data-label="Total" class="package-total" th:text="${'S/ ' + #numbers.formatDecimal(p.total,1,2)}"></td>
+                <td data-label="Estado"><span class="pill" th:classappend="${p.estado == 'Enviado' ? 'pill--sky' : (p.estado == 'Recibido' ? 'pill--green' : 'pill--coral')}"><span class="pill-dot"></span><span th:text="${p.estado}">Estado</span></span></td>
+                <td data-label="Detalle"><a class="button button-secondary" th:href="@{/operaciones/paquetes(detalle=${p.idPaquete})}">Ver pedido</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <section class="package-detail-card section-block" th:if="${pedidoDetalle != null}" aria-labelledby="package-detail-title">
+        <div class="package-detail-head">
+            <div><p class="eyebrow">Detalle del envío</p><h2 id="package-detail-title" th:text="${'Pedido ' + pedidoDetalle.nPedido}">Pedido</h2></div>
+            <span class="pill" th:classappend="${pedidoDetalle.estado == 'Enviado' ? 'pill--sky' : (pedidoDetalle.estado == 'Recibido' ? 'pill--green' : 'pill--coral')}"><span class="pill-dot"></span><span th:text="${pedidoDetalle.estado}">Estado</span></span>
+        </div>
+        <div class="package-timeline" aria-label="Progreso del pedido">
+            <div class="timeline-step is-done"><span class="timeline-step-mark">✓</span><span>Pedido creado</span></div>
+            <div class="timeline-step" th:classappend="${pedidoDetalle.estado == 'Enviado' ? 'is-current' : (pedidoDetalle.estado == 'Recibido' ? 'is-done' : '')}"><span class="timeline-step-mark" th:text="${pedidoDetalle.estado == 'Enviado' ? '2' : (pedidoDetalle.estado == 'Recibido' ? '✓' : '2')}">2</span><span>Enviado</span></div>
+            <div class="timeline-step" th:classappend="${pedidoDetalle.estado == 'Recibido' ? 'is-current' : ''}"><span class="timeline-step-mark" th:text="${pedidoDetalle.estado == 'Recibido' ? '✓' : '3'}">3</span><span>Recibido</span></div>
+        </div>
+        <p class="location-warning" th:if="${pedidoDetalle.estado == 'Cancelado'}">Este pedido fue cancelado y las existencias fueron devueltas.</p>
+        <p class="location-warning" th:if="${pedidoDetalle.motivoCancelacion != null}" th:text="${'Motivo: ' + pedidoDetalle.motivoCancelacion}"></p>
+        <div class="table-scroll" role="region" aria-label="Artículos del pedido" tabindex="0">
+            <table class="ops-table"><thead><tr><th scope="col">Artículo</th><th scope="col">Cantidad</th><th scope="col">Precio</th><th scope="col">Dirección de envío</th><th scope="col">Código QR</th></tr></thead>
+                <tbody><tr th:each="d : ${pedidoDetalle.detalles}">
+                    <td data-label="Artículo" th:text="${d.nombreProducto}"></td><td data-label="Cantidad" th:text="${d.cantidad}"></td>
+                    <td data-label="Precio" th:text="${'S/ ' + #numbers.formatDecimal(d.precioUnitario,1,2)}"></td>
+                    <td data-label="Dirección de envío"><div class="package-address"><svg class="icon" aria-hidden="true"><use href="#icon-pin"/></svg><span th:text="${d.direccionEnvio}"></span></div></td>
+                    <td data-label="Código QR"><a class="button button-secondary" th:href="@{/paquete/qr/{id}(id=${d.idDetalles})}">Ver QR</a></td>
+                </tr></tbody>
+            </table>
+        </div>
+        <div class="management-grid section-block" sec:authorize="hasAnyRole('ADMINISTRADOR','USER')" th:if="${pedidoDetalle.estado == 'Enviado'}">
+            <section class="panel"><h3>Marcar recibido</h3><p>Confirma cuando el paquete haya llegado a su destino.</p>
+                <form method="post" th:action="@{/operaciones/paquetes/{id}/estado(id=${pedidoDetalle.idPaquete})}" class="ops-form"><input type="hidden" name="estado" value="Recibido"><label class="confirmation"><input type="checkbox" name="confirmado" value="true" required> Confirmo esta operación</label><button class="button button-primary" type="submit">Marcar recibido</button></form>
+            </section>
+            <section class="panel"><h3>Cancelar pedido</h3><p>Al cancelar, el servidor devuelve las existencias.</p>
+                <form method="post" th:action="@{/operaciones/paquetes/{id}/estado(id=${pedidoDetalle.idPaquete})}" class="ops-form"><input type="hidden" name="estado" value="Cancelado"><div class="field"><label for="motivo-form3">Motivo de cancelación</label><input id="motivo-form3" name="motivo" type="text" required minlength="3" maxlength="255"></div><label class="confirmation"><input type="checkbox" name="confirmado" value="true" required> Confirmo esta operación</label><button class="button button-secondary" type="submit">Cancelar pedido</button></form>
+            </section>
+        </div>
+    </section>
+</section>
+</body>
+</html>

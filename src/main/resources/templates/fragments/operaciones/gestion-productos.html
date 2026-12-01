@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<section th:fragment="contenido">
+    <a class="text-link" th:href="@{/operaciones/productos}">← Volver al catálogo</a>
+    <div class="product-editor-layout">
+        <section id="gestion-producto" sec:authorize="hasRole('ADMINISTRADOR')" class="product-editor">
+            <p class="eyebrow" th:text="${edicion != null ? 'Editar catálogo' : 'Nuevo registro'}">Nuevo registro</p>
+            <h2 th:text="${edicion != null ? 'Editar producto' : 'Agregar producto'}">Agregar producto</h2>
+            <p class="field-help">Completa los datos básicos. Los cambios de stock se registran como movimientos.</p>
+            <form data-product-form method="post" th:action="${edicion != null ? '/operaciones/productos/' + edicion.idProducto + '/editar' : '/operaciones/productos/crear'}" class="ops-form">
+                <h3 class="editor-section-heading"><svg class="icon" aria-hidden="true"><use href="#icon-catalogo"/></svg> Datos del producto</h3>
+                <div class="field"><label for="nombre-form2">Nombre</label><input id="nombre-form2" name="nombre" type="text" th:value="${edicion != null ? edicion.nombre : ''}" required maxlength="50" placeholder="Ej. Camiseta básica"></div>
+                <div class="field"><label for="tipo-form2">Tipo</label><input id="tipo-form2" name="tipo" list="tipos-producto" type="text" th:value="${edicion != null ? edicion.tipo : ''}" required maxlength="30" placeholder="Ej. Ropa"></div>
+                <datalist id="tipos-producto"><option th:each="t : ${tipos}" th:value="${t}"></option></datalist>
+                <h3 class="editor-section-heading"><svg class="icon" aria-hidden="true"><use href="#icon-movimientos"/></svg> Precio y stock</h3>
+                <div class="form-columns">
+                    <div class="field"><label for="precio-form2">Precio (S/)</label><input id="precio-form2" name="precio" type="number" th:value="${edicion != null ? edicion.precio : ''}" required min="0.01" max="1000000" step="0.01" placeholder="0.00"></div>
+                    <div class="field"><label for="stockMinimo-form2">Stock mínimo</label><input id="stockMinimo-form2" name="stockMinimo" type="number" th:value="${edicion != null ? edicion.stockMinimo : 5}" required min="0" max="1000000" step="1"></div>
+                </div>
+                <div class="field" th:if="${edicion == null}"><label for="stock-form2">Stock inicial</label><input id="stock-form2" name="stock" type="number" value="0" min="0" max="1000000" required><p class="field-help">El stock posterior se actualiza con movimientos de inventario.</p></div>
+                <button class="button button-primary" type="submit"><span th:text="${edicion != null ? 'Guardar cambios' : 'Crear producto'}">Crear producto</span><span aria-hidden="true">→</span></button>
+            </form>
+            <div th:if="${edicion != null}" class="section-block management-grid">
+                <section class="panel">
+                    <h3>Registrar movimiento</h3>
+                    <form method="post" th:action="@{/operaciones/productos/{id}/movimiento(id=${edicion.idProducto})}" class="ops-form">
+                        <div class="field"><label for="operacion-form3">Movimiento</label><select data-movement-kind id="operacion-form3" name="operacion"><option value="ENTRADA">Entrada</option><option value="SALIDA">Salida</option><option value="AJUSTE">Ajuste</option></select></div>
+                        <div class="field"><label for="cantidad-form3">Cantidad / stock final</label><input data-movement-quantity id="cantidad-form3" name="cantidad" type="number" min="1" max="1000000" required></div>
+                        <p class="field-help">Entrada/salida: unidades mayores a cero. Ajuste: valor final del stock.</p>
+                        <button class="button button-primary" type="submit">Registrar movimiento</button>
+                    </form>
+                </section>
+                <section class="panel">
+                    <h3>Disponibilidad</h3><p th:text="${edicion.activo ? 'Desactivar conserva el historial del producto.' : 'Activar permite usar el producto nuevamente.'}"></p>
+                    <form method="post" th:action="@{/operaciones/productos/{id}/activo(id=${edicion.idProducto})}" class="ops-form">
+                        <input type="hidden" name="activo" th:value="${!edicion.activo}">
+                        <label class="confirmation"><input type="checkbox" name="confirmado" value="true" required> Confirmo esta operación</label>
+                        <button class="button button-primary" type="submit">Confirmar cambio</button>
+                    </form>
+                </section>
+            </div>
+        </section>
+        <aside class="panel product-preview" data-product-preview th:attr="data-stock=${edicion != null ? edicion.stock : 0}" aria-label="Vista previa del producto">
+            <div class="preview-art"><span class="product-initial" data-preview-initial aria-hidden="true" th:text="${edicion != null ? #strings.substring(edicion.nombre,0,1) : 'P'}">P</span><span class="product-art-label" data-preview-type th:text="${edicion != null ? edicion.tipo : 'TIPO'}">TIPO</span></div>
+            <div class="preview-body">
+                <p class="eyebrow">Vista previa del catálogo</p>
+                <h3 data-preview-name th:text="${edicion != null ? edicion.nombre : 'Nombre del producto'}">Nombre del producto</h3>
+                <p class="ops-price" data-preview-price th:text="${edicion != null ? 'S/ ' + #numbers.formatDecimal(edicion.precio,1,'COMMA',2,'POINT') : 'S/ 0.00'}">S/ 0.00</p>
+                <div class="product-stock-track" role="img" aria-label="Vista previa del stock"><span data-preview-bar></span></div>
+                <p class="preview-stock" data-preview-stock th:text="${(edicion != null ? edicion.stock : 0) + ' unidades disponibles'}">0 unidades disponibles</p>
+                <p class="field-help">La tarjeta cambia mientras escribes y se actualiza al guardar.</p>
+            </div>
+        </aside>
+    </div>
+</section>
+</body>
+</html>

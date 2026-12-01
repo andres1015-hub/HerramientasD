@@ -12,6 +12,13 @@
                 <li><span>02</span><div><strong>Acceso al sistema</strong><p>Tu DNI y una contraseña personal.</p></div></li>
                 <li><span>03</span><div><strong>Tu espacio de trabajo</strong><p>Empaquetador, escáner QR, productos e inventario.</p></div></li>
             </ol>
+            <svg class="registration-illustration" viewBox="0 0 310 112" aria-hidden="true">
+                <path d="M44 53h78m48 0h67" stroke="#b2dfc3" stroke-width="2" stroke-dasharray="4 6"/>
+                <g transform="translate(22 25)"><path d="m0 15 25-12 27 12-26 13z" fill="#f0d59e"/><path d="m0 15 26 13v36L0 51z" fill="#8bcda4"/><path d="m26 28 26-13v36L26 64z" fill="#4b9b73"/></g>
+                <g transform="translate(121 40)"><path d="m0 12 20-9 22 9-21 11z" fill="#f4dcae"/><path d="m0 12 21 11v32L0 44z" fill="#a9dfbe"/><path d="m21 23 21-11v32L21 55z" fill="#579e76"/></g>
+                <g transform="translate(236 17)"><rect width="58" height="62" rx="10" fill="#f5fbf7"/><path d="M10 10h15v15H10zm4 4v7h7v-7zm24-4h13v15H38zm4 4v7h5v-7zM10 36h15v15H10zm4 4v7h7v-7zm22-25h6v6h-6zm0 22h7v7h-7zm9 8h5v5h-5z" fill="#24543f"/></g>
+                <circle cx="84" cy="17" r="4" fill="#f0a83a"/>
+            </svg>
             <a class="text-link" th:href="@{/login}">¿Ya tienes cuenta? Inicia sesión <span aria-hidden="true">→</span></a>
         </div>
         <div class="registration-access">
@@ -29,15 +36,17 @@
                     <div class="field"><label for="registro-nombre">Nombre</label><input id="registro-nombre" name="nombre" autocomplete="given-name" maxlength="30" required placeholder="Tu nombre"></div>
                     <div class="field"><label for="registro-apellido">Apellidos</label><input id="registro-apellido" name="apelllido" autocomplete="family-name" maxlength="30" required placeholder="Tus apellidos"></div>
                 </div>
-                <div class="field">
-                    <label for="registro-direccion">Dirección de envío</label>
-                    <input id="registro-direccion" name="direccion" type="text" maxlength="255" required autocomplete="street-address" placeholder="Calle, número y referencia">
-                    <p class="field-help" id="registro-direccion-ayuda">Se usará como dirección de envío de tus pedidos.</p>
-                </div>
-                <div class="field">
-                    <label for="registro-dni">DNI</label>
-                    <input id="registro-dni" name="DNI" type="text" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" autocomplete="username" required aria-describedby="registro-dni-ayuda" placeholder="8 dígitos">
-                    <p class="field-help" id="registro-dni-ayuda">Se utilizará para iniciar sesión.</p>
+                <div class="form-columns">
+                    <div class="field">
+                        <label for="registro-direccion">Dirección de envío</label>
+                        <input id="registro-direccion" name="direccion" type="text" maxlength="255" required autocomplete="street-address" placeholder="Calle, número y referencia">
+                        <p class="field-help" id="registro-direccion-ayuda">Se usará para tus pedidos.</p>
+                    </div>
+                    <div class="field">
+                        <label for="registro-dni">DNI</label>
+                        <input id="registro-dni" name="DNI" type="text" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" autocomplete="username" required aria-describedby="registro-dni-ayuda registro-dni-contador" placeholder="8 dígitos" data-dni-counter="registro-dni-contador">
+                        <div class="input-help-row"><p class="field-help" id="registro-dni-ayuda">Se utilizará para iniciar sesión.</p><span class="input-counter" id="registro-dni-contador">0/8</span></div>
+                    </div>
                 </div>
                 <fieldset class="account-options">
                     <legend>¿Cómo usarás el sistema?</legend>
@@ -47,10 +56,11 @@
                 <p class="field-help" id="permisos-rol" aria-live="polite">Usuario: empaquetador, lectura de QR de pedidos y catálogo. Proveedor: catálogo y cuenta personal.</p>
                 <div class="field">
                     <label for="registro-password">Contraseña</label>
-                    <input id="registro-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="100" required aria-describedby="registro-password-ayuda">
+                    <div class="password-field"><input id="registro-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="100" required aria-describedby="registro-password-ayuda" data-password-strength="registro-password-strength"><button class="password-toggle" type="button" data-password-toggle aria-controls="registro-password" aria-label="Mostrar contraseña">Mostrar</button></div>
                     <p class="field-help" id="registro-password-ayuda">Usa una contraseña personal de al menos 8 caracteres y evita compartirla.</p>
+                    <div class="strength-meter" id="registro-password-strength" data-strength="0" role="img" aria-label="Sin contraseña"><span></span><span></span><span></span><span></span></div>
                 </div>
-                <button class="button button-primary" type="submit">Crear usuario <span aria-hidden="true">→</span></button>
+                <button class="button button-primary" type="submit"><span data-submit-spinner aria-hidden="true"></span>Crear usuario <span aria-hidden="true">→</span></button>
                 <p class="field-help">¿Ya tienes cuenta? <a class="text-link" th:href="@{/login}">Iniciar sesión</a></p>
             </form>
         </div>
