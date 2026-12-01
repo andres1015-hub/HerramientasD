@@ -1,47 +1,48 @@
-<!DOCTYPE html><html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><body><section th:fragment="contenido">
-<div class="management-grid">
-  <section class="panel">
-    <h2>Consultar código</h2>
-    <form method="get" th:action="@{/operaciones/qr}" class="ops-filters">
-      <div class="field">
-        <label for="codigo-form1">Código QR o enlace completo</label>
-        <input id="codigo-form1" name="codigo" type="text" required maxlength="1000">
-      </div>
-      <button class="button button-primary" type="submit">Aplicar filtros</button>
-      <a class="button button-secondary" th:href="@{/operaciones/qr}">Limpiar</a>
-    </form>
-  </section>
-  <section class="panel">
-    <h2>Leer una imagen</h2>
-    <p>Toma una foto con el selector del teléfono o carga una imagen. Consulta el detalle del artículo desde su código.</p>
-    <form method="post" enctype="multipart/form-data" th:action="@{/operaciones/qr/imagen}" class="ops-form">
-      <label for="imagen-form2">Foto del QR (PNG/JPEG, máximo 5 MB y 16 megapíxeles)</label>
-      <input id="imagen-form2" name="imagen" type="file" accept="image/png,image/jpeg" capture="environment" required>
-      <button class="button button-primary" type="submit">Leer QR</button>
-    </form>
-  </section>
-  <section class="panel qr-camera-panel">
-    <h2>Escanear con cámara</h2>
-    <p>Usa la cámara del dispositivo para leer el código QR en tiempo real.</p>
-    <div id="qr-camera-reader" class="qr-camera-reader" aria-label="Vista previa de cámara"></div>
-    <p id="qr-camera-status" class="field-help" aria-live="polite">Cámara inactiva.</p>
-    <div class="qr-actions">
-      <button id="qr-camera-start" class="button button-primary" type="button">Abrir cámara</button>
-      <button id="qr-camera-stop" class="button button-secondary" type="button" hidden>Detener cámara</button>
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="contenido" class="qr-workspace">
+    <div class="qr-tabs" role="tablist" aria-label="Método de consulta" data-tabs hidden>
+        <button id="tab-code" type="button" role="tab" data-tab-target="codigo" aria-controls="panel-code" aria-selected="true">Código</button>
+        <button id="tab-image" type="button" role="tab" data-tab-target="imagen" aria-controls="panel-image" aria-selected="false">Imagen</button>
+        <button id="tab-camera" type="button" role="tab" data-tab-target="camara" aria-controls="panel-camera" aria-selected="false">Cámara</button>
     </div>
-  </section>
-</div>
-<section class="panel section-block" th:if="${qrDetalle != null}">
-  <h2>Resultado de la consulta</h2>
-  <dl class="ops-breakdown">
-    <dt>Pedido</dt><dd th:text="${qrDetalle.nPedido}"></dd>
-    <dt>Artículo</dt><dd th:text="${qrDetalle.nombreProducto}"></dd>
-    <dt>Cantidad</dt><dd th:text="${qrDetalle.cantidad}"></dd>
-    <dt>Estado</dt><dd th:text="${qrDetalle.estadoPaquete}"></dd>
-    <dt>Dirección de envío</dt><dd th:text="${qrDetalle.direccionEnvio}"></dd>
-  </dl>
-  <a class="button button-secondary" th:href="@{/operaciones/paquetes(detalle=${qrDetalle.idPaquete})}">Ver paquete</a>
+    <div class="qr-tab-panels">
+        <section id="panel-code" class="panel qr-tab-panel" role="tabpanel" aria-labelledby="tab-code" data-tab-panel="codigo">
+            <div class="account-card-head"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-buscar"/></svg></span><div><p class="eyebrow">Consulta directa</p><h2>Buscar por código</h2></div></div>
+            <form method="get" th:action="@{/operaciones/qr}" class="ops-filters">
+                <div class="field search-field"><label for="codigo-form1">Código QR o enlace completo</label><svg class="icon" aria-hidden="true"><use href="#icon-qr"/></svg><input id="codigo-form1" name="codigo" type="text" required maxlength="1000" placeholder="Pega o escribe el código"></div>
+                <button class="button button-primary" type="submit">Consultar <span aria-hidden="true">→</span></button><a class="button button-secondary" th:href="@{/operaciones/qr}">Limpiar</a>
+            </form>
+        </section>
+        <section id="panel-image" class="panel qr-tab-panel" role="tabpanel" aria-labelledby="tab-image" data-tab-panel="imagen">
+            <div class="account-card-head"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-qr"/></svg></span><div><p class="eyebrow">Desde un archivo</p><h2>Leer una imagen</h2></div></div>
+            <p>Toma una foto con el selector del teléfono o carga una imagen clara del código QR.</p>
+            <form method="post" enctype="multipart/form-data" th:action="@{/operaciones/qr/imagen}" class="ops-form">
+                <div class="field"><label for="imagen-form2">Foto del QR (PNG/JPEG, hasta 5 MB)</label><input id="imagen-form2" name="imagen" type="file" accept="image/png,image/jpeg" capture="environment" required><p class="field-help">Máximo 16 megapíxeles.</p></div>
+                <button class="button button-primary" type="submit">Leer imagen <span aria-hidden="true">→</span></button>
+            </form>
+        </section>
+        <section id="panel-camera" class="panel qr-tab-panel qr-camera-panel" role="tabpanel" aria-labelledby="tab-camera" data-tab-panel="camara">
+            <div class="account-card-head"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-qr"/></svg></span><div><p class="eyebrow">Escaneo en vivo</p><h2>Usar la cámara</h2></div></div>
+            <p>Apunta al código QR para consultar el paquete en tiempo real.</p>
+            <div class="qr-scan-frame"><div id="qr-camera-reader" class="qr-camera-reader" aria-label="Vista previa de cámara"></div></div>
+            <p id="qr-camera-status" class="field-help" aria-live="polite">Cámara inactiva.</p>
+            <div class="qr-actions"><button id="qr-camera-start" class="button button-primary" type="button">Abrir cámara</button><button id="qr-camera-stop" class="button button-secondary" type="button" hidden>Detener cámara</button></div>
+        </section>
+    </div>
+    <section class="panel qr-result-success section-block" th:if="${qrDetalle != null}">
+        <p class="eyebrow">Consulta completada</p><h2>Paquete encontrado</h2>
+        <dl class="ops-breakdown">
+            <dt>Pedido</dt><dd th:text="${qrDetalle.nPedido}"></dd><dt>Artículo</dt><dd th:text="${qrDetalle.nombreProducto}"></dd>
+            <dt>Cantidad</dt><dd th:text="${qrDetalle.cantidad}"></dd><dt>Estado</dt>
+            <dd><span class="pill" th:classappend="${qrDetalle.estadoPaquete == 'Enviado' ? 'pill--sky' : (qrDetalle.estadoPaquete == 'Recibido' ? 'pill--green' : 'pill--coral')}"><span class="pill-dot"></span><span th:text="${qrDetalle.estadoPaquete}">Estado</span></span></dd>
+            <dt>Dirección de envío</dt><dd th:text="${qrDetalle.direccionEnvio}"></dd>
+        </dl>
+        <a class="button button-secondary" th:href="@{/operaciones/paquetes(detalle=${qrDetalle.idPaquete})}">Ver paquete</a>
+    </section>
 </section>
 <script th:src="@{/js/html5-qrcode.min.js}"></script>
 <script th:src="@{/js/qr-scanner.js}"></script>
-</section></body></html>
+</body>
+</html>

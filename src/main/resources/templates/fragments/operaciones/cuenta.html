@@ -1,76 +1,52 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
-<section th:fragment="contenido">
-<section class="panel shipping-location" th:with="pendiente=${perfil.direccion == 'Dirección pendiente de registro' or #strings.isEmpty(perfil.direccion)}">
-    <div class="shipping-heading">
-<svg class="icon" aria-hidden="true">
-<use href="#icon-pin"/>
-</svg>
-<h2>Ubicación de envío</h2>
-</div>
-    <p class="shipping-address" th:text="${perfil.direccion}">
-</p>
-    <p class="location-warning" th:if="${pendiente}">Actualiza tu ubicación antes de crear un pedido para indicar dónde debemos enviarlo.</p>
-    <a class="text-link" th:unless="${pendiente}" th:href="${'https://www.google.com/maps/search/?api=1&amp;query=' + #uris.escapeQueryParam(perfil.direccion)}" target="_blank" rel="noopener">Ver en el mapa ↗</a>
-    <details class="location-editor" data-location-editor>
-        <summary class="button button-secondary">Cambiar ubicación</summary>
-        <form method="post" th:action="@{/operaciones/cuenta}" class="ops-form">
-            <input type="hidden" name="nombre" th:value="${perfil.nombre}">
-            <input type="hidden" name="apellido" th:value="${perfil.apellido}">
-            <div class="field">
-<label for="direccion-envio">Dirección de envío</label>
-                <input id="direccion-envio" name="direccion" type="text" th:value="${pendiente ? '' : perfil.direccion}" required maxlength="255" autocomplete="street-address" aria-describedby="direccion-ayuda">
-                <p id="direccion-ayuda" class="field-help">Incluye calle, número, distrito y una referencia. Se usará en tus próximos pedidos.</p>
-            </div>
-            <div class="ops-actions">
-<button class="button button-primary" type="submit">Guardar ubicación</button>
-<button class="button button-secondary" type="button" data-location-cancel hidden>Cancelar</button>
-</div>
-        </form>
-    </details>
-</section>
-<div class="management-grid section-block">
-<section class="panel">
-<h2>Datos personales</h2>
-<p th:text="${'DNI: ' + perfil.dni + ' · Rol: ' + perfil.rol + ' (solo lectura)'}">
-</p>
-<form method="post" th:action="@{/operaciones/cuenta}" class="ops-form">
-<div class="field">
-<label for="nombre-form1">Nombre</label>
-<input id="nombre-form1" name="nombre" type="text" th:value="${perfil.nombre}" required maxlength="30">
-</div>
-<div class="field">
-<label for="apellido-form1">Apellido</label>
-<input id="apellido-form1" name="apellido" type="text" th:value="${perfil.apellido}" required maxlength="30">
-</div>
-<input type="hidden" name="direccion" th:value="${perfil.direccion}">
-<button class="button button-primary" type="submit">Guardar</button>
-</form>
-</section>
-<section class="panel">
-<h2>Cambiar contraseña</h2>
-<p class="message" th:if="${errorCuenta != null}" th:text="${errorCuenta}">
-</p>
-<p class="message message-success" th:if="${exitoCuenta != null}" th:text="${exitoCuenta}">
-</p>
-<form method="post" th:action="@{/miperfil/password}" class="ops-form">
-<div class="field">
-<label for="passwordActual-form2">Contraseña actual</label>
-<input id="passwordActual-form2" name="passwordActual" type="password" required autocomplete="current-password">
-</div>
-<div class="field">
-<label for="passwordNueva-form2">Nueva contraseña</label>
-<input id="passwordNueva-form2" name="passwordNueva" type="password" required minlength="8" maxlength="100" autocomplete="new-password">
-</div>
-<div class="field">
-<label for="passwordConfirmacion-form2">Repetir nueva contraseña</label>
-<input id="passwordConfirmacion-form2" name="passwordConfirmacion" type="password" required minlength="8" maxlength="100" autocomplete="new-password">
-</div>
-<button class="button button-primary" type="submit">Actualizar contraseña</button>
-</form>
-</section>
-</div>
+<section th:fragment="contenido" th:with="pendiente=${perfil.direccion == 'Dirección pendiente de registro' or #strings.isEmpty(perfil.direccion)}">
+    <header class="account-profile">
+        <span class="account-avatar" aria-hidden="true" th:text="${#strings.substring(perfil.nombre,0,1) + #strings.substring(perfil.apellido,0,1)}">HD</span>
+        <div><p class="eyebrow">Perfil personal</p><h2 th:text="${perfil.nombre + ' ' + perfil.apellido}">Nombre completo</h2>
+            <p><span th:text="${'DNI ' + perfil.dni}">DNI</span><span aria-hidden="true"> · </span><span th:text="${#strings.equals(perfil.rol,'ADMINISTRADOR') ? 'Administrador' : (#strings.equals(perfil.rol,'PROVEEDOR') ? 'Proveedor' : 'Usuario')}">Usuario</span></p>
+            <span class="pill" th:classappend="${perfil.rol == 'ADMINISTRADOR' ? 'pill--violet' : (perfil.rol == 'PROVEEDOR' ? 'pill--amber' : 'pill--sky')}"><span class="pill-dot"></span><span th:text="${#strings.equals(perfil.rol,'ADMINISTRADOR') ? 'Administrador' : (#strings.equals(perfil.rol,'PROVEEDOR') ? 'Proveedor' : 'Usuario')}">Usuario</span></span>
+        </div>
+    </header>
+    <div class="account-grid">
+        <section class="panel account-card shipping-location">
+            <div class="account-card-head"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-pin"/></svg></span><div><p class="eyebrow">Destino de tus pedidos</p><h2>Ubicación de envío</h2></div></div>
+            <div class="map-decoration" aria-hidden="true"><svg class="icon"><use href="#icon-pin"/></svg></div>
+            <p class="shipping-address" th:text="${perfil.direccion}">Dirección de envío</p>
+            <p class="location-warning" th:if="${pendiente}">Actualiza tu ubicación antes de crear un pedido.</p>
+            <a class="text-link" th:unless="${pendiente}" th:href="${'https://www.google.com/maps/search/?api=1&amp;query=' + #uris.escapeQueryParam(perfil.direccion)}" target="_blank" rel="noopener">Ver en el mapa ↗</a>
+            <details class="location-editor" data-location-editor>
+                <summary class="button button-secondary">Cambiar ubicación</summary>
+                <form method="post" th:action="@{/operaciones/cuenta}" class="ops-form">
+                    <input type="hidden" name="nombre" th:value="${perfil.nombre}"><input type="hidden" name="apellido" th:value="${perfil.apellido}">
+                    <div class="field"><label for="direccion-envio">Dirección de envío</label><input id="direccion-envio" name="direccion" type="text" th:value="${pendiente ? '' : perfil.direccion}" required maxlength="255" autocomplete="street-address" aria-describedby="direccion-ayuda"><p id="direccion-ayuda" class="field-help">Incluye calle, número, distrito y una referencia.</p></div>
+                    <div class="ops-actions"><button class="button button-primary" type="submit">Guardar ubicación</button><button class="button button-secondary" type="button" data-location-cancel hidden>Cancelar</button></div>
+                </form>
+            </details>
+        </section>
+        <section class="panel account-card">
+            <div class="account-card-head"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-usuarios"/></svg></span><div><p class="eyebrow">Solo tú puedes editar</p><h2>Datos personales</h2></div></div>
+            <p class="field-help">El DNI y el rol se mantienen como identificadores de acceso.</p>
+            <form method="post" th:action="@{/operaciones/cuenta}" class="ops-form">
+                <div class="field"><label for="nombre-form1">Nombre</label><input id="nombre-form1" name="nombre" type="text" th:value="${perfil.nombre}" required maxlength="30" autocomplete="given-name"></div>
+                <div class="field"><label for="apellido-form1">Apellido</label><input id="apellido-form1" name="apellido" type="text" th:value="${perfil.apellido}" required maxlength="30" autocomplete="family-name"></div>
+                <input type="hidden" name="direccion" th:value="${perfil.direccion}">
+                <button class="button button-primary" type="submit">Guardar datos</button>
+            </form>
+        </section>
+        <section class="panel account-card">
+            <div class="account-card-head"><span class="home-card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-alerta"/></svg></span><div><p class="eyebrow">Protege tu cuenta</p><h2>Seguridad</h2></div></div>
+            <p class="message message-error" role="alert" th:if="${errorCuenta != null}" th:text="${errorCuenta}"></p>
+            <p class="message message-success" role="status" th:if="${exitoCuenta != null}" th:text="${exitoCuenta}"></p>
+            <form method="post" th:action="@{/miperfil/password}" class="ops-form">
+                <div class="field"><label for="passwordActual-form2">Contraseña actual</label><div class="password-field"><input id="passwordActual-form2" name="passwordActual" type="password" required autocomplete="current-password"><button class="password-toggle" type="button" data-password-toggle aria-controls="passwordActual-form2" aria-label="Mostrar contraseña">Mostrar</button></div></div>
+                <div class="field"><label for="passwordNueva-form2">Nueva contraseña</label><div class="password-field"><input id="passwordNueva-form2" name="passwordNueva" type="password" required minlength="8" maxlength="100" autocomplete="new-password" data-password-strength="strength-meter"><button class="password-toggle" type="button" data-password-toggle aria-controls="passwordNueva-form2" aria-label="Mostrar contraseña">Mostrar</button></div><div class="strength-meter" id="strength-meter" data-strength="0" role="img" aria-label="Sin contraseña"><span></span><span></span><span></span><span></span></div></div>
+                <div class="field"><label for="passwordConfirmacion-form2">Repetir nueva contraseña</label><div class="password-field"><input id="passwordConfirmacion-form2" name="passwordConfirmacion" type="password" required minlength="8" maxlength="100" autocomplete="new-password"><button class="password-toggle" type="button" data-password-toggle aria-controls="passwordConfirmacion-form2" aria-label="Mostrar contraseña">Mostrar</button></div></div>
+                <button class="button button-primary" type="submit">Actualizar contraseña</button>
+            </form>
+        </section>
+    </div>
 </section>
 </body>
 </html>

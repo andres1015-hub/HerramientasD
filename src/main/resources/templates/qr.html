@@ -6,20 +6,20 @@
     <meta name="theme-color" content="#285442">
     <title th:text="${'QR ' + detalle.nombreProducto + ' · HerramientasD'}">Código QR · HerramientasD</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script defer th:src="@{/js/ui.js}"></script>
+    <th:block th:replace="~{fragments/navegacion :: favicon}"/>
 </head>
-<body>
+<body class="workspace-layout">
 <a class="skip-link" href="#contenido">Ir al contenido</a>
-<th:block th:replace="~{fragments/navegacion :: cabecera('empaquetador')}"/>
-
+<th:block th:replace="~{fragments/navegacion :: sidebar('qr')}"/>
+<div class="app-main">
+<th:block th:replace="~{fragments/navegacion :: topbar('Código QR','qr')}"/>
 <main id="contenido" class="workspace">
-    <header class="page-heading">
-        <div>
-            <p class="eyebrow">Operaciones / Empaquetado / Código QR</p>
-            <h1>Código QR del artículo.</h1>
-            <p>Pedido <strong th:text="${detalle.getnPedido()}">PED-000</strong> · <span th:text="${detalle.nombreProducto}">Producto</span></p>
-        </div>
-        <a class="button button-secondary" th:href="@{/paquete}"><span aria-hidden="true">←</span> Volver al empaquetador</a>
-    </header>
+    <section class="page-hero" aria-labelledby="qr-title">
+        <span class="hero-orb hero-orb-one" aria-hidden="true"></span><span class="hero-orb hero-orb-two" aria-hidden="true"></span>
+        <div class="page-hero-copy"><p class="hero-eyebrow">HerramientasD / Operaciones / Trazabilidad</p><h1 id="qr-title">Código QR del artículo</h1><p class="page-hero-subtitle">Pedido <strong th:text="${detalle.getnPedido()}">PED-000</strong> · <span th:text="${detalle.nombreProducto}">Producto</span></p></div>
+        <a class="button hero-action" th:href="@{/paquete}"><span aria-hidden="true">←</span> Volver al empaquetador</a>
+    </section>
 
     <section class="qr-view" aria-label="Código QR y datos del artículo">
         <div class="panel qr-view-code">
@@ -32,7 +32,7 @@
         <div class="panel qr-view-info">
             <div class="section-heading">
                 <div><p class="eyebrow">Detalle del artículo</p><h2 th:text="${detalle.nombreProducto}">Producto</h2></div>
-                <span class="status-badge" th:classappend="${detalle.estadoPaquete == 'Recibido' ? 'status-success' : (detalle.estadoPaquete == 'Cancelado' ? 'status-danger' : 'status-info')}" th:text="${detalle.estadoPaquete}">Enviado</span>
+                <span class="pill" th:classappend="${detalle.estadoPaquete == 'Recibido' ? 'pill--green' : (detalle.estadoPaquete == 'Cancelado' ? 'pill--coral' : 'pill--sky')}"><span class="pill-dot"></span><span th:text="${detalle.estadoPaquete}">Enviado</span></span>
             </div>
 
             <dl class="qr-facts">
@@ -56,8 +56,7 @@
         </div>
     </section>
 </main>
-
-<footer class="site-footer"><span>HerramientasD</span><span>Uso interno</span></footer>
-
+<footer class="site-footer"><span>HerramientasD</span><span>Gestión interna</span></footer>
+</div>
 </body>
 </html>
