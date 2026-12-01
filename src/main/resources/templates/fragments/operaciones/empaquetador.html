@@ -1,52 +1,76 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
-<section th:fragment="contenido">
-
-<p>Indica las cantidades de los artículos que deseas incluir. El sistema confirma las existencias y el total al crear el pedido.</p>
-<form method="get" th:action="@{/operaciones/empaquetador}" class="ops-filters" data-server-filter>
-    <div class="field"><label for="buscar-articulo">Filtrar artículos por nombre</label><input id="buscar-articulo" name="nombre" th:value="${filtro.nombre}"></div>
-    <button class="button button-secondary" type="submit">Buscar artículos</button>
-</form>
-<div class="field client-filter" hidden data-client-control>
-    <label for="empaquetador-local">Buscar entre los artículos cargados</label>
-    <input id="empaquetador-local" type="search" data-filter-input="empaquetador" aria-describedby="empaquetador-resultados" placeholder="Escribe un nombre…">
-    <p id="empaquetador-resultados" class="field-help" data-filter-status="empaquetador" role="status"></p>
-</div>
-<form method="post" th:action="@{/operaciones/empaquetador}" class="ops-form" data-packer>
-    <div class="field"><label for="numeroPedido-form1">Número de pedido</label><input id="numeroPedido-form1" name="numeroPedido" type="text" required pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,49}" maxlength="50" aria-describedby="pedido-ayuda"><p id="pedido-ayuda" class="field-help">De 3 a 50 letras, números, puntos, guiones o guiones bajos.</p></div>
-    <div class="table-scroll" role="region" aria-label="Artículos disponibles" tabindex="0">
-        <table class="ops-table packer-table"><thead><tr><th scope="col">Producto</th><th scope="col">Stock</th><th scope="col">Precio</th><th scope="col">Cantidad</th></tr></thead>
-            <tbody><tr th:each="p,i : ${productos}" data-packer-row data-filter-group="empaquetador" th:attr="data-precio=${p.precio},data-filter-name=${p.nombre}">
-                <td data-label="Producto" th:text="${p.nombre}"></td><td data-label="Stock" th:text="${p.stock}"></td>
-                <td data-label="Precio" th:text="${'S/ ' + #numbers.formatDecimal(p.precio,1,'COMMA',2,'POINT')}"></td>
-                <td data-label="Cantidad"><input type="hidden" th:name="${'lineas[' + i.index + '].idProducto'}" th:value="${p.idProducto}">
-                    <label class="visually-hidden" th:for="${'cantidad-' + p.idProducto}" th:text="${'Unidades de ' + p.nombre}"></label>
-                    <div class="quantity-stepper">
-                        <button type="button" class="button button-secondary" data-step="-1" hidden th:attr="aria-label=${'Quitar una unidad de ' + p.nombre}">−</button>
-                        <input data-quantity type="number" min="0" th:max="${p.stock}" step="1" value="0" required inputmode="numeric" th:name="${'lineas[' + i.index + '].cantidad'}" th:id="${'cantidad-' + p.idProducto}">
-                        <button type="button" class="button button-secondary" data-step="1" hidden th:attr="aria-label=${'Añadir una unidad de ' + p.nombre}">+</button>
-                    </div>
-                </td>
-            </tr></tbody>
-        </table>
+<section th:fragment="contenido" class="packer-page">
+    <div class="packing-steps" aria-label="Pasos del pedido">
+        <span class="packing-step is-current" data-packing-step="1"><span>1</span><span>Productos</span></span><span class="packing-separator" aria-hidden="true"></span>
+        <span class="packing-step" data-packing-step="2"><span>2</span><span>Revisar</span></span><span class="packing-separator" aria-hidden="true"></span>
+        <span class="packing-step" data-packing-step="3"><span>3</span><span>Crear</span></span>
     </div>
-    <p class="field-help" th:if="${#lists.isEmpty(productos)}">No hay artículos para estos filtros. Busca otro nombre.</p>
-    <div class="packaging-summary packer-summary">
-    <section class="shipping-destination" th:with="pendiente=${perfil.direccion == 'Dirección pendiente de registro' or #strings.isEmpty(perfil.direccion)}">
-        <p><strong>Se enviará a: </strong><span th:text="${perfil.direccion}"></span> · <a class="text-link" th:href="@{/operaciones/cuenta}">Cambiar ubicación</a></p>
-        <p class="location-warning" th:if="${pendiente}">Tu ubicación está pendiente de registro. Actualízala en Mi cuenta antes de enviar el pedido.</p>
+    <section class="packing-products packer-search-section" aria-labelledby="packing-products-title">
+            <div class="section-heading"><div><p class="eyebrow">Paso 1</p><h2 id="packing-products-title">Elige los productos</h2></div></div>
+            <form method="get" th:action="@{/operaciones/empaquetador}" class="ops-filters catalog-toolbar" data-server-filter>
+                <div class="field search-field">
+                    <label class="visually-hidden" for="buscar-articulo">Buscar artículos</label><svg class="icon" aria-hidden="true"><use href="#icon-buscar"/></svg>
+                    <input id="buscar-articulo" name="nombre" type="search" data-filter-input="empaquetador" th:value="${filtro.nombre}" aria-describedby="empaquetador-resultados" placeholder="Buscar un producto…">
+                    <p id="empaquetador-resultados" class="visually-hidden" data-filter-status="empaquetador" role="status"></p>
+                </div>
+                <button class="button button-secondary" type="submit">Buscar</button>
+                <a class="button button-secondary" th:href="@{/operaciones/empaquetador}">Limpiar</a>
+            </form>
     </section>
-        <div data-packer-summary aria-live="polite" aria-atomic="true" hidden>
-            <strong><span data-item-count>0</span> artículos · <span data-unit-count>0</span> unidades</strong>
-            <p>Total estimado <span class="packer-total" data-packer-total>S/ 0.00</span></p>
-            <p class="field-help" data-hidden-selection hidden>Hay artículos seleccionados ocultos por la búsqueda. Se incluirán en el pedido.</p>
-        </div>
-        <button class="button button-primary" type="submit" data-create-order>Crear pedido</button>
-    </div>
-</form>
-<a class="button button-secondary" th:href="@{/operaciones/paquetes}">Historial de paquetes</a>
-
+    <form method="post" th:action="@{/operaciones/empaquetador}" class="packing-layout ops-form packer-form" data-packer>
+        <section class="packing-products" aria-label="Selecciona productos">
+                <div class="table-scroll" role="region" aria-label="Productos disponibles" tabindex="0">
+                    <table class="ops-table packer-table">
+                        <thead><tr><th scope="col">Producto</th><th scope="col">Stock</th><th scope="col">Precio</th><th scope="col">Cantidad</th></tr></thead>
+                        <tbody>
+                        <tr th:each="p,i : ${productos}" data-packer-row data-filter-group="empaquetador" th:attr="data-precio=${p.precio},data-filter-name=${p.nombre},data-product-name=${p.nombre}">
+                            <td data-label="Producto"><span class="packer-product"><span class="product-initial" aria-hidden="true" th:text="${#strings.substring(p.nombre,0,1)}">P</span><strong th:text="${p.nombre}">Producto</strong></span></td>
+                            <td data-label="Stock"><span class="pill" th:classappend="${p.stock == 0 ? 'pill--coral' : (p.stock &lt;= p.stockMinimo ? 'pill--amber' : 'pill--green')}"><span class="pill-dot"></span><span th:text="${p.stock + ' disponibles'}">0 disponibles</span></span></td>
+                            <td data-label="Precio" class="price-cell" th:text="${'S/ ' + #numbers.formatDecimal(p.precio,1,'COMMA',2,'POINT')}"></td>
+                            <td data-label="Cantidad">
+                                <input type="hidden" th:name="${'lineas[' + i.index + '].idProducto'}" th:value="${p.idProducto}">
+                                <label class="visually-hidden" th:for="${'cantidad-' + p.idProducto}" th:text="${'Unidades de ' + p.nombre}">Unidades</label>
+                                <div class="quantity-stepper">
+                                    <button type="button" class="button button-secondary" data-step="-1" hidden th:attr="aria-label=${'Quitar una unidad de ' + p.nombre}">−</button>
+                                    <input data-quantity type="number" min="0" th:max="${p.stock}" step="1" value="0" required inputmode="numeric" th:name="${'lineas[' + i.index + '].cantidad'}" th:id="${'cantidad-' + p.idProducto}">
+                                    <button type="button" class="button button-secondary" data-step="1" hidden th:attr="aria-label=${'Añadir una unidad de ' + p.nombre}">+</button>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="field-help" th:if="${#lists.isEmpty(productos)}">No hay artículos con esos filtros. Busca otro nombre o revisa el catálogo.</p>
+                <a class="text-link" th:href="@{/operaciones/paquetes}">Ver historial de paquetes →</a>
+        </section>
+        <aside class="panel packing-summary-card" data-packing-summary-card aria-labelledby="order-summary-title">
+                    <button class="packing-summary-head" type="button" data-summary-toggle aria-expanded="true" aria-controls="order-summary-body">
+                        <span><span class="eyebrow">Resumen del envío</span><h2 id="order-summary-title">Tu pedido</h2></span><span aria-hidden="true">⌄</span>
+                    </button>
+                    <div class="packing-summary-body" id="order-summary-body">
+                        <div class="field">
+                            <label for="numeroPedido-form1">Número de pedido</label>
+                            <input id="numeroPedido-form1" name="numeroPedido" type="text" required pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,49}" maxlength="50" aria-describedby="pedido-ayuda" placeholder="Ej. PED-1042">
+                            <p id="pedido-ayuda" class="field-help">3–50 letras, números, puntos, guiones o guiones bajos.</p>
+                        </div>
+                        <p class="field-help">Pedido: <strong data-order-number>Se asigna al completar</strong></p>
+                        <div class="packing-line-list" data-packing-lines aria-live="polite"><p class="field-help">Agrega productos para ver el resumen.</p></div>
+                        <div data-packer-summary aria-live="polite" aria-atomic="true">
+                            <strong><span data-item-count>0</span> productos · <span data-unit-count>0</span> unidades</strong>
+                            <p class="packing-total"><span>Total estimado</span><strong class="packer-total" data-packer-total>S/ 0.00</strong></p>
+                            <p class="field-help" data-hidden-selection hidden>Hay productos seleccionados ocultos por la búsqueda. Se incluirán en el pedido.</p>
+                        </div>
+                        <section class="shipping-destination" th:with="pendiente=${perfil.direccion == 'Dirección pendiente de registro' or #strings.isEmpty(perfil.direccion)}">
+                            <p><strong>Se enviará a</strong></p><p th:text="${perfil.direccion}">Dirección de envío</p>
+                            <a class="text-link" th:href="@{/operaciones/cuenta}">Cambiar ubicación</a>
+                            <p class="location-warning" th:if="${pendiente}">Actualiza tu ubicación en Mi cuenta antes de enviar el pedido.</p>
+                        </section>
+                        <button class="button button-primary" type="submit" data-create-order>Crear pedido <span aria-hidden="true">→</span></button>
+                    </div>
+        </aside>
+    </form>
 </section>
 </body>
 </html>
