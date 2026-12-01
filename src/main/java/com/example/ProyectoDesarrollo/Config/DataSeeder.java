@@ -35,6 +35,7 @@ public class DataSeeder {
                 u = new Usuario();
                 u.setNombre("Juan");
                 u.setApelllido("Pérez");
+                u.setDireccion("Jr. Ejemplo 456, Lima");
                 u.setDNI("01234567");
                 u.setPassword(encoder.encode(demoAdminPassword));
                 u.setEstado(Usuario.Estado.ACTIVO);
@@ -43,6 +44,9 @@ public class DataSeeder {
                 System.out.println(">>> Usuario insertado");
             } else {
                 u = ur.findByDNI("01234567").orElseThrow();
+                if (u.getDireccion() == null || u.getDireccion().isBlank()) {
+                    u.setDireccion("Jr. Ejemplo 456, Lima");
+                }
                 u.setPassword(encoder.encode(demoAdminPassword));
                 ur.save(u);
                 System.out.println(">>> Usuario ya existe, no se inserta");
@@ -59,7 +63,7 @@ public class DataSeeder {
             p.setNombre("Camiseta");
             p.setStock(50);
             p.setTipo("Ropa");
-            p.setPrecio(25.5);
+            p.setPrecio(new java.math.BigDecimal("25.50"));
             pr.save(p);
 
             Paquete paq = new Paquete();
@@ -72,6 +76,7 @@ public class DataSeeder {
             d.setPaquete(paq);
             d.setProducto(p);
             d.setCantidad(3);
+            d.setDireccionEnvio(u.getDireccion());
             dr.save(d);
 
             System.out.println("==================================================");

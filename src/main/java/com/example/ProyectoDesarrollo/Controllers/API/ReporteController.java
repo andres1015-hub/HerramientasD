@@ -18,7 +18,7 @@ import java.time.LocalDate;
 
 /** Indicadores y exportaciones CSV (solo ADMINISTRADOR, validado en el servicio). */
 @RestController
-@RequestMapping("/api/reportes")
+@RequestMapping({"/api/reportes", "/api/v1/reportes"})
 @RequiredArgsConstructor
 public class ReporteController {
 

@@ -15,20 +15,27 @@ import com.example.ProyectoDesarrollo.Models.Paquete;
 import com.example.ProyectoDesarrollo.Models.Producto;
 import com.example.ProyectoDesarrollo.Models.Usuario;
 import com.example.ProyectoDesarrollo.Repositories.PaqueteRepository;
+import com.example.ProyectoDesarrollo.Repositories.DetallePackageRepository;
 import com.example.ProyectoDesarrollo.Repositories.ProductRepository;
 import com.example.ProyectoDesarrollo.Repositories.UsuarioRepository;
 import com.example.ProyectoDesarrollo.Util.Paginacion;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,10 +48,12 @@ public class PaqueteService {
     private static final int MAX_UNIDADES_POR_PRODUCTO = 10000;
 
     private final PaqueteRepository paqueteRepository;
+    private final DetallePackageRepository detalleRepository;
     private final ProductRepository productoRepository;
     private final UsuarioRepository usuarioRepository;
     private final MovimientoStockService movimientoService;
     private final AuditoriaService auditoria;
+    private final AccesoPaqueteService acceso;
 
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER')")
     @Transactional
@@ -70,6 +79,7 @@ public class PaqueteService {
         if (usuario.getEstado() != Usuario.Estado.ACTIVO) {
             throw new ReglaNegocioException("La cuenta no está activa y no puede empaquetar");
         }
+        String direccionEnvio = validarDireccionEnvio(usuario.getDireccion());
 
         Map<Long, Integer> cantidades = consolidarItems(request);
         if (cantidades.isEmpty()) {
@@ -86,7 +96,12 @@ public class PaqueteService {
         paquete.setUsuario(usuario);
         paquete.setFechaCreacion(LocalDateTime.now());
 
-        for (Map.Entry<Long, Integer> entrada : cantidades.entrySet()) {
+        // Bloquear siempre en el mismo orden (id de producto) para evitar deadlocks
+        // cuando dos empaquetados afectan los mismos artículos.
+        List<Map.Entry<Long, Integer>> bloqueos = cantidades.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .toList();
+        for (Map.Entry<Long, Integer> entrada : bloqueos) {
             Producto producto = productoRepository.findByIdForUpdate(entrada.getKey())
                     .orElseThrow(() -> new RecursoNoEncontradoException(
                             "Producto no encontrado: " + entrada.getKey()));
@@ -110,25 +125,36 @@ public class PaqueteService {
             detalle.setPaquete(paquete);
             detalle.setProducto(producto);
             detalle.setCantidad(cantidad);
+            detalle.setDireccionEnvio(direccionEnvio);
             paquete.getDetalles().add(detalle);
         }
 
-        Paquete guardado = paqueteRepository.saveAndFlush(paquete);
+        Paquete guardado;
+        try {
+            guardado = paqueteRepository.saveAndFlush(paquete);
+        } catch (DataIntegrityViolationException ex) {
+            // La restricción única de pedido evita duplicados aunque dos peticiones
+            // superen a la vez la comprobación previa.
+            throw new ReglaNegocioException("Ya existe un paquete con el pedido " + pedido);
+        }
         auditoria.registrar("PAQUETE_CREADO", "PAQUETE", guardado.getIdPaquete(),
                 pedido + " · " + cantidades.size() + " producto(s)");
         return PaqueteResponse.from(guardado);
     }
 
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER')")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER', 'PROVEEDOR')")
     @Transactional(readOnly = true)
     public List<PaqueteResponse> listarRecientes() {
-        return paqueteRepository.findAllByOrderByIdPaqueteDesc().stream()
-                .limit(8)
+        String dni = acceso.dniFiltro();
+        List<Paquete> paquetes = dni == null
+                ? paqueteRepository.findAllByOrderByIdPaqueteDesc().stream().limit(8).toList()
+                : paqueteRepository.findRecientesPorUsuario(dni, PageRequest.of(0, 8));
+        return paquetes.stream()
                 .map(PaqueteResponse::from)
                 .toList();
     }
 
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER')")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER', 'PROVEEDOR')")
     @Transactional(readOnly = true)
     public PaqueteResponse obtenerPorId(Long id) {
         if (id == null || id <= 0) {
@@ -136,6 +162,7 @@ public class PaqueteService {
         }
         Paquete paquete = paqueteRepository.findByIdWithRelations(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Paquete no encontrado"));
+        acceso.verificarLectura(paquete);
         return PaqueteResponse.from(paquete);
     }
 
@@ -159,7 +186,7 @@ public class PaqueteService {
                     + MAX_PRODUCTOS_POR_PAQUETE + " productos distintos");
         }
 
-        double total = 0;
+        BigDecimal total = BigDecimal.ZERO;
         int unidades = 0;
         for (Map.Entry<Long, Integer> entrada : cantidades.entrySet()) {
             Producto producto = productoRepository.findById(entrada.getKey())
@@ -167,7 +194,8 @@ public class PaqueteService {
                             "Producto no encontrado: " + entrada.getKey()));
             int cantidad = entrada.getValue();
             boolean suficiente = producto.getStock() >= cantidad && producto.isActivo();
-            double subtotal = redondear(producto.getPrecio() * cantidad);
+            BigDecimal subtotal = redondear(producto.getPrecio()
+                    .multiply(BigDecimal.valueOf(cantidad)));
 
             if (!producto.isActivo()) {
                 resumen.setValido(false);
@@ -181,7 +209,7 @@ public class PaqueteService {
                     producto.getNombre(), cantidad, producto.getStock(), producto.getPrecio(),
                     subtotal, suficiente));
             unidades += cantidad;
-            total += subtotal;
+            total = total.add(subtotal);
         }
         resumen.setProductos(cantidades.size());
         resumen.setUnidades(unidades);
@@ -210,8 +238,11 @@ public class PaqueteService {
         if (nuevoEstado == null) {
             throw new DatosInvalidosException("El estado es obligatorio");
         }
-        Paquete paquete = paqueteRepository.findByIdWithRelations(id)
+        // Bloqueo pesimista: evita que dos cambios simultáneos (p. ej. dos cancelaciones)
+        // lean el mismo estado "Enviado" y devuelvan el stock dos veces.
+        Paquete paquete = paqueteRepository.findByIdWithRelationsForUpdate(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Paquete no encontrado"));
+        acceso.verificarLectura(paquete);
 
         Paquete.Estado actual = paquete.getEstado();
         if (actual == nuevoEstado) {
@@ -231,7 +262,10 @@ public class PaqueteService {
                 throw new DatosInvalidosException(
                         "Indica el motivo de la cancelación (entre 3 y 255 caracteres)");
             }
-            for (DetallePackage detalle : paquete.getDetalles()) {
+            List<DetallePackage> detalles = paquete.getDetalles().stream()
+                    .sorted(Comparator.comparingLong(d -> d.getProducto().getIdProducto()))
+                    .toList();
+            for (DetallePackage detalle : detalles) {
                 Producto producto = productoRepository
                         .findByIdForUpdate(detalle.getProducto().getIdProducto())
                         .orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado"));
@@ -255,6 +289,16 @@ public class PaqueteService {
     /** Filtros combinables del listado de paquetes; todos opcionales. Reutilizado por el export a CSV. */
     public static Specification<Paquete> especificacion(Paquete.Estado estado, String pedido,
                                                         LocalDate desde, LocalDate hasta) {
+        return especificacion(estado, pedido, desde, hasta, null);
+    }
+
+    /**
+     * Igual que {@link #especificacion(Paquete.Estado, String, LocalDate, LocalDate)} pero
+     * limitando el resultado a los paquetes creados por el DNI indicado (null = sin filtro).
+     */
+    public static Specification<Paquete> especificacion(Paquete.Estado estado, String pedido,
+                                                        LocalDate desde, LocalDate hasta,
+                                                        String dniUsuario) {
         if (desde != null && hasta != null && desde.isAfter(hasta)) {
             throw new DatosInvalidosException("La fecha inicial no puede ser posterior a la final");
         }
@@ -275,22 +319,57 @@ public class PaqueteService {
             LocalDateTime h = hasta.plusDays(1).atStartOfDay();
             spec = spec.and((root, query, cb) -> cb.lessThan(root.<LocalDateTime>get("fechaCreacion"), h));
         }
+        if (dniUsuario != null && !dniUsuario.isBlank()) {
+            spec = spec.and((root, query, cb) ->
+                    cb.equal(root.get("usuario").get("DNI"), dniUsuario));
+        }
         return spec;
     }
 
     /** Historial completo de paquetes, del más reciente al más antiguo. */
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER')")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER', 'PROVEEDOR')")
     @Transactional(readOnly = true)
     public PaginaResponse<PaqueteResumenResponse> buscar(Paquete.Estado estado, String pedido,
                                                          LocalDate desde, LocalDate hasta,
                                                          int pagina, int tamanio) {
-        Page<Paquete> resultado = paqueteRepository.findAll(especificacion(estado, pedido, desde, hasta),
+        Page<Paquete> resultado = paqueteRepository.findAll(
+                especificacion(estado, pedido, desde, hasta, acceso.dniFiltro()),
                 Paginacion.de(pagina, tamanio, Sort.by(Sort.Direction.DESC, "idPaquete")));
-        return PaginaResponse.de(resultado.map(PaqueteResumenResponse::from));
+
+        List<Long> ids = resultado.getContent().stream().map(Paquete::getIdPaquete).toList();
+        Map<Long, Object[]> agregados = new HashMap<>();
+        if (!ids.isEmpty()) {
+            for (Object[] fila : detalleRepository.agregadosPorPaquetes(ids)) {
+                agregados.put(((Number) fila[0]).longValue(), fila);
+            }
+        }
+        List<PaqueteResumenResponse> contenido = resultado.getContent().stream()
+                .map(p -> {
+                    Object[] a = agregados.get(p.getIdPaquete());
+                    long productos = a == null ? 0 : ((Number) a[1]).longValue();
+                    long unidades = a == null || a[2] == null ? 0 : ((Number) a[2]).longValue();
+                    BigDecimal total = a == null || a[3] == null ? BigDecimal.ZERO : (BigDecimal) a[3];
+                    return PaqueteResumenResponse.from(p, productos, unidades, total);
+                })
+                .toList();
+        return new PaginaResponse<>(contenido, resultado.getNumber(), resultado.getSize(),
+                resultado.getTotalElements());
     }
 
-    private static double redondear(double valor) {
-        return Math.round(valor * 100.0) / 100.0;
+    private static String validarDireccionEnvio(String valor) {
+        String direccion = valor == null ? "" : valor.trim();
+        if (direccion.isEmpty()) {
+            throw new DatosInvalidosException(
+                    "Registra una dirección de envío en tu cuenta antes de empaquetar");
+        }
+        if (direccion.length() > 255) {
+            throw new DatosInvalidosException("La dirección de envío no puede superar los 255 caracteres");
+        }
+        return direccion;
+    }
+
+    private static BigDecimal redondear(BigDecimal valor) {
+        return (valor != null ? valor : BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
     }
 
     /**

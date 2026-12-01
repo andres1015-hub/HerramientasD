@@ -20,8 +20,9 @@ public class DetallePackageService {
 
     private final DetallePackageRepository repo;
     private final QRService qrService;
+    private final AccesoPaqueteService acceso;
 
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER')")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER', 'PROVEEDOR')")
     @Transactional(readOnly = true)
     public DetallePackageResponse obtenerPorQR(String contenidoQR) {
         String codigoQR = qrService.extraerCodigo(contenidoQR);
@@ -34,10 +35,11 @@ public class DetallePackageService {
         DetallePackage detalle = repo.findByCodigoQRWithRelations(codigoQR)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Código QR no válido"));
+        acceso.verificarLectura(detalle.getPaquete());
         return DetallePackageResponse.from(detalle);
     }
 
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER')")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER', 'PROVEEDOR')")
     @Transactional(readOnly = true)
     public DetallePackageResponse obtenerPorId(Long id) {
         if (id == null || id <= 0) {
@@ -45,6 +47,7 @@ public class DetallePackageService {
         }
         DetallePackage detalle = repo.findByIdWithRelations(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Detalle no encontrado"));
+        acceso.verificarLectura(detalle.getPaquete());
         return DetallePackageResponse.from(detalle);
     }
 }

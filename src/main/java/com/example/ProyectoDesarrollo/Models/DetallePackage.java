@@ -2,6 +2,7 @@ package com.example.ProyectoDesarrollo.Models;
 
 import jakarta.persistence.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -34,8 +35,11 @@ public class DetallePackage {
     @Column(name = "tipo_producto", nullable = false, length = 30)
     private String tipoProducto;
 
-    @Column(name = "precio_unitario", nullable = false)
-    private double precioUnitario;
+    @Column(name = "precio_unitario", nullable = false, precision = 12, scale = 2)
+    private BigDecimal precioUnitario;
+
+    @Column(name = "direccion_envio", nullable = false, length = 255)
+    private String direccionEnvio;
 
     @Column(name = "fecha_emision", nullable = false)
     private LocalDateTime fechaEmision;
@@ -51,7 +55,10 @@ public class DetallePackage {
         if (this.producto != null) {
             if (this.nombreProducto == null) this.nombreProducto = producto.getNombre();
             if (this.tipoProducto == null)   this.tipoProducto = producto.getTipo();
-            if (this.precioUnitario == 0)    this.precioUnitario = producto.getPrecio();
+            if (this.precioUnitario == null) this.precioUnitario = producto.getPrecio();
+        }
+        if (this.direccionEnvio == null && this.paquete != null && this.paquete.getUsuario() != null) {
+            this.direccionEnvio = this.paquete.getUsuario().getDireccion();
         }
     }
 
@@ -60,7 +67,7 @@ public class DetallePackage {
 
     public DetallePackage(long idDetalles, String codigoQR, Paquete paquete, Producto producto,
                           int cantidad, String nombreProducto, String tipoProducto,
-                          double precioUnitario, LocalDateTime fechaEmision) {
+                          BigDecimal precioUnitario, LocalDateTime fechaEmision) {
         this.idDetalles = idDetalles;
         this.codigoQR = codigoQR;
         this.paquete = paquete;
@@ -128,12 +135,20 @@ public class DetallePackage {
         this.tipoProducto = tipoProducto;
     }
 
-    public double getPrecioUnitario() {
+    public BigDecimal getPrecioUnitario() {
         return precioUnitario;
     }
 
-    public void setPrecioUnitario(double precioUnitario) {
+    public void setPrecioUnitario(BigDecimal precioUnitario) {
         this.precioUnitario = precioUnitario;
+    }
+
+    public String getDireccionEnvio() {
+        return direccionEnvio;
+    }
+
+    public void setDireccionEnvio(String direccionEnvio) {
+        this.direccionEnvio = direccionEnvio;
     }
 
     public LocalDateTime getFechaEmision() {

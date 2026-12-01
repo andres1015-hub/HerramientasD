@@ -19,6 +19,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,33 +44,13 @@ public class ReporteService {
     public ResumenGeneralResponse resumen() {
         ResumenGeneralResponse r = new ResumenGeneralResponse();
 
-        int activos = 0;
-        int inactivos = 0;
-        int sinStock = 0;
-        int bajos = 0;
-        long unidades = 0;
-        double valor = 0;
-        for (Producto p : inventarioRepository.findAll()) {
-            if (!p.isActivo()) {
-                inactivos++;
-                continue;
-            }
-            activos++;
-            unidades += p.getStock();
-            valor += p.getStock() * p.getPrecio();
-            if (p.getStock() == 0) {
-                sinStock++;
-            }
-            if (p.getStock() <= p.getStockMinimo()) {
-                bajos++;
-            }
-        }
-        r.setProductosActivos(activos);
-        r.setProductosInactivos(inactivos);
-        r.setProductosSinStock(sinStock);
-        r.setProductosStockBajo(bajos);
-        r.setUnidadesEnStock(unidades);
-        r.setValorInventario(redondear(valor));
+        r.setProductosActivos((int) inventarioRepository.contarActivos());
+        r.setProductosInactivos((int) inventarioRepository.contarInactivos());
+        r.setProductosSinStock((int) inventarioRepository.contarActivosSinStock());
+        r.setProductosStockBajo((int) inventarioRepository.contarActivosBajoMinimo());
+        Long unidades = inventarioRepository.sumarStockActivos();
+        r.setUnidadesEnStock(unidades != null ? unidades : 0L);
+        r.setValorInventario(redondear(inventarioRepository.sumarValorActivos()));
 
         for (Usuario.Estado estado : Usuario.Estado.values()) {
             r.getUsuariosPorEstado().put(estado.name(), usuarioRepository.countByEstado(estado));
@@ -81,8 +63,8 @@ public class ReporteService {
             r.getPaquetesPorEstado().put(((Paquete.Estado) fila[0]).name(), ((Number) fila[1]).longValue());
         }
 
-        Double monto = detalleRepository.sumarMontoExcluyendo(Paquete.Estado.Cancelado);
-        r.setMontoPaquetesNoCancelados(redondear(monto == null ? 0 : monto));
+        r.setMontoPaquetesNoCancelados(
+                redondear(detalleRepository.sumarMontoExcluyendo(Paquete.Estado.Cancelado)));
 
         for (Object[] fila : detalleRepository.topProductos(Paquete.Estado.Cancelado, PageRequest.of(0, 5))) {
             r.getTopProductos().add(new ResumenGeneralResponse.TopProducto(
@@ -115,10 +97,12 @@ public class ReporteService {
                 "Fecha cambio de estado", "Motivo cancelación", "Productos", "Unidades", "Total"));
         for (Paquete p : paquetes) {
             int unidades = 0;
-            double total = 0;
+            BigDecimal total = BigDecimal.ZERO;
             for (DetallePackage d : p.getDetalles()) {
                 unidades += d.getCantidad();
-                total += d.getCantidad() * d.getPrecioUnitario();
+                if (d.getPrecioUnitario() != null) {
+                    total = total.add(d.getPrecioUnitario().multiply(BigDecimal.valueOf(d.getCantidad())));
+                }
             }
             filas.add(CsvUtil.fila(p.getIdPaquete(), p.getnPedido(), p.getEstado(),
                     p.getUsuario() != null ? p.getUsuario().getDNI() : "",
@@ -145,7 +129,7 @@ public class ReporteService {
         return CsvUtil.aBytes(filas);
     }
 
-    private static double redondear(double valor) {
-        return Math.round(valor * 100.0) / 100.0;
+    private static BigDecimal redondear(BigDecimal valor) {
+        return (valor != null ? valor : BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
     }
 }

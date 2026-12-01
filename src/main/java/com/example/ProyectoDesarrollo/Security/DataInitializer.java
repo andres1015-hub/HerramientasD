@@ -27,6 +27,7 @@ public class DataInitializer {
                 Usuario u = new Usuario();
                 u.setNombre("ADMINISTRADOR");
                 u.setApelllido("Prueba");
+                u.setDireccion("Av. Demo 123, Lima");
                 u.setDNI("12345678");
                 u.setPassword(encoder.encode(demoAdminPassword));
                 u.setEstado(Usuario.Estado.ACTIVO);
@@ -34,6 +35,9 @@ public class DataInitializer {
                 repo.save(u);
             } else {
                 Usuario u = repo.findByDNI("12345678").orElseThrow();
+                if (u.getDireccion() == null || u.getDireccion().isBlank()) {
+                    u.setDireccion("Av. Demo 123, Lima");
+                }
                 u.setPassword(encoder.encode(demoAdminPassword));
                 repo.save(u);
             }

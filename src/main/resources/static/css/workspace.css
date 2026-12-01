@@ -443,3 +443,11 @@
     .qr-view-code { margin-bottom: 8mm; justify-items: start; }
     .qr-facts dt, .qr-facts dd { color: #000; font-size: 11pt; }
 }
+
+/* Cámara QR */
+.qr-camera-panel { display: grid; gap: 16px; align-content: start; }
+.qr-camera-reader { width: 100%; min-height: 260px; overflow: hidden; border: 1px dashed var(--rule); border-radius: 4px; background: #f7f7f4; }
+.qr-camera-reader video, .qr-camera-reader img { max-width: 100%; height: auto; }
+.qr-camera-reader:empty::before { content: "Vista previa de la cámara"; display: grid; place-items: center; min-height: 260px; color: var(--muted); font-size: .875rem; }
+.qr-camera-panel .qr-actions { margin-top: 0; }
+@media (max-width: 48rem) { .qr-camera-reader, .qr-camera-reader:empty::before { min-height: 220px; } }

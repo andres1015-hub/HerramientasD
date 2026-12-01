@@ -16,6 +16,10 @@ public class UsuarioActualizarRequest {
     @Size(max = 30, message = "El apellido no puede superar los 30 caracteres")
     private String apellido;
 
+    @NotBlank(message = "La dirección de envío es obligatoria")
+    @Size(max = 255, message = "La dirección no puede superar los 255 caracteres")
+    private String direccion;
+
     @NotNull(message = "El rol es obligatorio")
     private Usuario.Rol rol;
 
@@ -26,6 +30,9 @@ public class UsuarioActualizarRequest {
 
     public String getApellido() { return apellido; }
     public void setApellido(String apellido) { this.apellido = apellido; }
+
+    public String getDireccion() { return direccion; }
+    public void setDireccion(String direccion) { this.direccion = direccion; }
 
     public Usuario.Rol getRol() { return rol; }
     public void setRol(Usuario.Rol rol) { this.rol = rol; }

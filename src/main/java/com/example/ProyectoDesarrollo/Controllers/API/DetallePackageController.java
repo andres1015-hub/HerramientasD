@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import java.security.Principal;
 
 @RestController
-@RequestMapping("/api/detalle")
+@RequestMapping({"/api/detalle", "/api/v1/detalle"})
 @RequiredArgsConstructor
 public class DetallePackageController {
 
@@ -29,7 +29,7 @@ public class DetallePackageController {
 
     @PostMapping(value = "/qr", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER')")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER', 'PROVEEDOR')")
     public ResponseEntity<DetallePackageResponse> escanearQR(
             @Valid @RequestBody DetalleQrRequest request, Principal principal) {
         if (principal == null) {
@@ -54,7 +54,7 @@ public class DetallePackageController {
     }
 
     @GetMapping(value = "/{id}/qr", produces = MediaType.IMAGE_PNG_VALUE)
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER')")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER', 'PROVEEDOR')")
     public ResponseEntity<byte[]> imagenQRPorId(@PathVariable @Positive Long id, Principal principal) {
         if (principal == null) {
             throw new AuthenticationCredentialsNotFoundException("Debes iniciar sesión para ver el QR");
