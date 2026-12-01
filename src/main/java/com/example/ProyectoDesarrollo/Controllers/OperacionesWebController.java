@@ -173,16 +173,44 @@ public class OperacionesWebController {
             model.addAttribute("siguiente", enlace(seccion, parametros));
         }
         model.addAttribute("titulo", switch (seccion) {
-            case "panel" -> "La operación empieza aquí.";
-            case "productos" -> "Tu catálogo, a la vista.";
-            case "gestion-productos" -> "Alta y edición de productos";
-            case "usuarios" -> "El equipo del sistema.";
+            case "panel" -> "Panel general";
+            case "productos" -> "Catálogo de productos";
+            case "gestion-productos" -> "Gestión de productos";
+            case "usuarios" -> "Equipo y accesos";
             case "paquetes" -> "Historial de paquetes";
-            case "movimientos" -> "Movimientos de stock";
+            case "movimientos" -> "Movimientos de inventario";
             case "auditoria" -> "Auditoría de operaciones";
             case "cuenta" -> "Mi cuenta";
-            case "qr" -> "Consulta de códigos QR";
-            default -> "Preparar un pedido";
+            case "qr" -> "Consultar QR";
+            default -> "Empaquetador";
+        });
+        model.addAttribute("subtitulo", switch (seccion) {
+            case "panel" -> "Este es el pulso de tu operación hoy.";
+            case "productos" -> "Controla existencias, estados y disponibilidad desde un solo lugar.";
+            case "gestion-productos" -> "Completa los datos y revisa la vista previa antes de guardar.";
+            case "usuarios" -> "Administra las personas, sus roles y el acceso al sistema.";
+            case "paquetes" -> "Revisa pedidos enviados, entregas y direcciones asociadas.";
+            case "movimientos" -> "Sigue los cambios de inventario por producto y fecha.";
+            case "auditoria" -> "Consulta la actividad registrada para cada operación.";
+            case "cuenta" -> "Gestiona tus datos, seguridad y dirección de envío.";
+            case "qr" -> "Busca un paquete por código, imagen o cámara.";
+            default -> "Elige productos, revisa el total y genera los códigos QR del pedido.";
+        });
+        model.addAttribute("heroAccion", switch (seccion) {
+            case "panel" -> "Preparar pedido";
+            case "productos" -> "Nuevo producto";
+            case "gestion-productos" -> "Abrir catálogo";
+            case "paquetes" -> "Exportar CSV";
+            case "movimientos" -> "Exportar CSV";
+            default -> null;
+        });
+        model.addAttribute("heroAccionUrl", switch (seccion) {
+            case "panel" -> "/operaciones/empaquetador";
+            case "productos" -> "/operaciones/gestion-productos";
+            case "gestion-productos" -> "/operaciones/productos";
+            case "paquetes" -> "/operaciones/exportar/paquetes.csv";
+            case "movimientos" -> "/operaciones/exportar/movimientos.csv";
+            default -> null;
         });
         return "operaciones";
     }
