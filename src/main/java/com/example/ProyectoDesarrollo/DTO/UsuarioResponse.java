@@ -17,7 +17,7 @@ public class UsuarioResponse {
         UsuarioResponse dto = new UsuarioResponse();
         dto.idUsuario = u.getIdUsuarios();
         dto.nombre = u.getNombre();
-        dto.apellido = u.getApelllido();
+        dto.apellido = u.getApellido();
         dto.dni = u.getDNI();
         dto.direccion = u.getDireccion();
         dto.rol = u.getRol() != null ? u.getRol().name() : null;

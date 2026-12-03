@@ -45,7 +45,7 @@
             <div class="donut-visual" data-donut aria-hidden="true"><div class="donut-center"><strong data-donut-total>0</strong><span>usuarios</span></div></div>
             <div><h2 id="users-chart-title">Usuarios por estado</h2><div class="donut-legend">
                 <div class="donut-legend-row" th:each="entry : ${resumen.usuariosPorEstado}" th:attr="data-chart-value=${entry.value}">
-                    <span class="legend-name"><span class="legend-dot"></span><span class="pill" th:classappend="${entry.key == 'ACTIVO' ? 'pill--green' : (entry.key == 'INNACTIVO' ? 'pill--gray' : 'pill--coral')}"><span class="pill-dot"></span><span th:text="${entry.key == 'ACTIVO' ? 'Activo' : (entry.key == 'INNACTIVO' ? 'Inactivo' : 'Eliminado')}">Estado</span></span></span>
+                    <span class="legend-name"><span class="legend-dot"></span><span class="pill" th:classappend="${entry.key == 'ACTIVO' ? 'pill--green' : (entry.key == 'INACTIVO' ? 'pill--gray' : 'pill--coral')}"><span class="pill-dot"></span><span th:text="${entry.key == 'ACTIVO' ? 'Activo' : (entry.key == 'INACTIVO' ? 'Inactivo' : 'Eliminado')}">Estado</span></span></span>
                     <strong><span th:text="${entry.value}">0</span> <small data-chart-percent>0%</small></strong>
                 </div>
             </div></div>

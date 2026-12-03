@@ -15,7 +15,7 @@ public class RegistroRequest {
 
     @NotBlank(message = "El apellido es obligatorio")
     @Size(max = 30, message = "El apellido no puede superar los 30 caracteres")
-    private String apelllido;
+    private String apellido;
 
     @NotBlank(message = "El DNI es obligatorio")
     @Pattern(regexp = "\\d{8}", message = "El DNI debe contener exactamente 8 dígitos numéricos")
@@ -52,12 +52,12 @@ public class RegistroRequest {
         this.nombre = nombre;
     }
 
-    public String getApelllido() {
-        return apelllido;
+    public String getApellido() {
+        return apellido;
     }
 
-    public void setApelllido(String apelllido) {
-        this.apelllido = apelllido;
+    public void setApellido(String apellido) {
+        this.apellido = apellido;
     }
 
     public String getDNI() {

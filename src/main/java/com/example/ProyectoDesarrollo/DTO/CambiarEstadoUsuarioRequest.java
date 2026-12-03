@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 
 public class CambiarEstadoUsuarioRequest {
 
-    @NotNull(message = "El estado es obligatorio (ACTIVO, INNACTIVO o ELIMINADO)")
+    @NotNull(message = "El estado es obligatorio (ACTIVO, INACTIVO o ELIMINADO)")
     private Usuario.Estado estado;
 
     public CambiarEstadoUsuarioRequest() {}

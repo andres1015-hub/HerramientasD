@@ -1,4 +1,4 @@
-package com.example.ProyectoDesarrollo.Service;
+package com.example.ProyectoDesarrollo.Services;
 
 import com.example.ProyectoDesarrollo.Models.Usuario;
 import com.example.ProyectoDesarrollo.Repositories.UsuarioRepository;
@@ -39,7 +39,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         if (usuario.getEstado() == null) {
             throw new DisabledException("La cuenta no tiene un estado válido");
         }
-        if (usuario.getEstado() == Usuario.Estado.INNACTIVO) {
+        if (usuario.getEstado() == Usuario.Estado.INACTIVO) {
             throw new DisabledException("La cuenta está bloqueada");
         }
         if (usuario.getEstado() == Usuario.Estado.ELIMINADO) {

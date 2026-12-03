@@ -35,3 +35,7 @@ build/
 
 ### macOS ###
 .DS_Store
+
+### Variables de entorno y logs locales ###
+.env
+*.log

@@ -14,8 +14,12 @@ RUN mvn package -DskipTests
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
+# Usuario sin privilegios para ejecutar la aplicación
+RUN addgroup -S app && adduser -S app -G app
+
 # Copiar solo el JAR generado en la etapa anterior
-COPY --from=build /app/target/*.jar app.jar
+COPY --from=build --chown=app:app /app/target/*.jar app.jar
+USER app
 
 # Exponer el puerto por defecto de Spring Boot
 EXPOSE 8080

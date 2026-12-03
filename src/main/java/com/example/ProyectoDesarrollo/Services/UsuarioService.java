@@ -61,7 +61,7 @@ public class UsuarioService {
             throw new DatosInvalidosException("El nombre contiene caracteres no permitidos");
         }
 
-        String apellido = datos.getApelllido() == null ? "" : datos.getApelllido().trim();
+        String apellido = datos.getApellido() == null ? "" : datos.getApellido().trim();
         if (apellido.isBlank() || apellido.length() > MAX_NOMBRE) {
             throw new DatosInvalidosException("El apellido es obligatorio y no puede superar los " + MAX_NOMBRE + " caracteres");
         }
@@ -89,7 +89,7 @@ public class UsuarioService {
 
         Usuario usuario = new Usuario();
         usuario.setNombre(nombre);
-        usuario.setApelllido(apellido);
+        usuario.setApellido(apellido);
         usuario.setDNI(dni);
         usuario.setDireccion(direccion);
         usuario.setPassword(passwordEncoder.encode(password));
@@ -121,7 +121,7 @@ public class UsuarioService {
         if (usuario.getEstado() == Usuario.Estado.ELIMINADO) {
             throw new RecursoNoEncontradoException("Usuario no encontrado");
         }
-        if (usuario.getEstado() == Usuario.Estado.INNACTIVO) {
+        if (usuario.getEstado() == Usuario.Estado.INACTIVO) {
             throw new ReglaNegocioException("La cuenta está bloqueada y no puede cambiar su contraseña");
         }
         if (passwordActual == null || !passwordEncoder.matches(passwordActual, usuario.getPassword())) {
@@ -183,7 +183,7 @@ public class UsuarioService {
             String patron = "%" + criterio.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
             spec = spec.and((root, query, cb) -> cb.or(
                     cb.like(cb.lower(root.<String>get("nombre")), patron, '\\'),
-                    cb.like(cb.lower(root.<String>get("apelllido")), patron, '\\'),
+                    cb.like(cb.lower(root.<String>get("apellido")), patron, '\\'),
                     cb.like(cb.lower(root.<String>get("DNI")), patron, '\\')));
         }
         return spec;
@@ -259,7 +259,7 @@ public class UsuarioService {
 
         Usuario usuario = new Usuario();
         usuario.setNombre(nombre);
-        usuario.setApelllido(apellido);
+        usuario.setApellido(apellido);
         usuario.setDNI(dni);
         usuario.setDireccion(direccion);
         usuario.setPassword(passwordEncoder.encode(datos.getPassword()));
@@ -306,7 +306,7 @@ public class UsuarioService {
         }
 
         usuario.setNombre(nombre);
-        usuario.setApelllido(apellido);
+        usuario.setApellido(apellido);
         usuario.setDireccion(direccion);
         usuario.setRol(datos.getRol());
         Usuario guardado = usuarioRepository.save(usuario);
@@ -369,11 +369,11 @@ public class UsuarioService {
             throw new DatosInvalidosException("Los datos del perfil son obligatorios");
         }
         Usuario usuario = obtenerPerfil(dni);
-        if (usuario.getEstado() == Usuario.Estado.INNACTIVO) {
+        if (usuario.getEstado() == Usuario.Estado.INACTIVO) {
             throw new ReglaNegocioException("La cuenta está bloqueada y no puede modificar su perfil");
         }
         usuario.setNombre(validarNombrePersona(datos.getNombre(), "El nombre"));
-        usuario.setApelllido(validarNombrePersona(datos.getApellido(), "El apellido"));
+        usuario.setApellido(validarNombrePersona(datos.getApellido(), "El apellido"));
         usuario.setDireccion(validarDireccion(datos.getDireccion()));
         Usuario guardado = usuarioRepository.save(usuario);
         auditoria.registrar("USUARIO_PERFIL", "USUARIO", guardado.getIdUsuarios(), guardado.getDNI());

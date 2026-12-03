@@ -52,7 +52,7 @@ public class DetallePackageResponse {
             if (d.getPaquete().getUsuario() != null) {
                 dto.idUsuario = d.getPaquete().getUsuario().getIdUsuarios();
                 dto.nombreUsuario = d.getPaquete().getUsuario().getNombre();
-                dto.apellidoUsuario = d.getPaquete().getUsuario().getApelllido();
+                dto.apellidoUsuario = d.getPaquete().getUsuario().getApellido();
             }
         }
 
