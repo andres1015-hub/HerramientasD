@@ -20,6 +20,7 @@
                 <button class="button button-secondary" type="button" data-close-qr-camera>Cerrar</button>
             </div>
             <video class="qr-camera-video" data-qr-camera-video playsinline muted aria-label="Vista de la cámara"></video>
+            <div class="qr-camera-reader" id="qr-camera-reader" data-qr-camera-reader hidden aria-label="Vista de la cámara"></div>
             <p class="field-help" data-qr-camera-status role="status" aria-live="polite">Preparando cámara…</p>
         </dialog>
         <script th:src="@{/js/qr-camera.js}" defer></script>

@@ -37,7 +37,7 @@ public class DataSeeder {
             if (ur.findByDNI("01234567").isEmpty()) {
                 u = new Usuario();
                 u.setNombre("Juan");
-                u.setApelllido("Pérez");
+                u.setApellido("Pérez");
                 u.setDireccion("Jr. Ejemplo 456, Lima");
                 u.setDNI("01234567");
                 u.setPassword(encoder.encode(demoAdminPassword));

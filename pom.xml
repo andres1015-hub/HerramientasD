@@ -11,20 +11,12 @@
 	<groupId>com.example</groupId>
 	<artifactId>ProyectoDesarrollo</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
-	<url/>
-	<licenses>
-		<license/>
-	</licenses>
-	<developers>
-		<developer/>
-	</developers>
+	<name>HerramientasD</name>
+	<description>Gestión de inventario, pedidos y seguimiento con códigos QR (Spring Boot + Thymeleaf).</description>
+	<url>https://github.com/andres1015-hub/HerramientasD</url>
 	<scm>
-		<connection/>
-		<developerConnection/>
-		<tag/>
-		<url/>
+		<url>https://github.com/andres1015-hub/HerramientasD</url>
+		<connection>scm:git:https://github.com/andres1015-hub/HerramientasD.git</connection>
 	</scm>
 	<properties>
 		<java.version>21</java.version>
@@ -79,10 +71,6 @@
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
 			<version>3.2.1</version>
 		</dependency>
-		<!--<dependency>
-		    <groupId>org.springframework.boot</groupId>
-		    <artifactId>spring-boot-starter-security</artifactId>
-		</dependency>-->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-jpa-test</artifactId>
@@ -111,6 +99,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.thymeleaf.extras</groupId>

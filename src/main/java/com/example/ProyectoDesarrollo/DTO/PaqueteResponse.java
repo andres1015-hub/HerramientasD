@@ -46,7 +46,7 @@ public class PaqueteResponse {
         if (paquete.getUsuario() != null) {
             dto.idUsuario = paquete.getUsuario().getIdUsuarios();
             dto.nombreUsuario = paquete.getUsuario().getNombre();
-            dto.apellidoUsuario = paquete.getUsuario().getApelllido();
+            dto.apellidoUsuario = paquete.getUsuario().getApellido();
         }
 
         if (paquete.getDetalles() != null) {

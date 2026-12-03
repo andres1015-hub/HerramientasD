@@ -35,7 +35,7 @@ public class PaqueteResumenResponse {
         dto.estado = p.getEstado() != null ? p.getEstado().name() : null;
         if (p.getUsuario() != null) {
             dto.nombreUsuario = p.getUsuario().getNombre();
-            dto.apellidoUsuario = p.getUsuario().getApelllido();
+            dto.apellidoUsuario = p.getUsuario().getApellido();
         }
         dto.fechaCreacion = p.getFechaCreacion();
         dto.fechaCambioEstado = p.getFechaCambioEstado();

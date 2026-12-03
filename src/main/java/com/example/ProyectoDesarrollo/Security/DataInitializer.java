@@ -26,7 +26,7 @@ public class DataInitializer {
             if (repo.findByDNI("12345678").isEmpty()) {
                 Usuario u = new Usuario();
                 u.setNombre("ADMINISTRADOR");
-                u.setApelllido("Prueba");
+                u.setApellido("Prueba");
                 u.setDireccion("Av. Demo 123, Lima");
                 u.setDNI("12345678");
                 u.setPassword(encoder.encode(demoAdminPassword));

@@ -14,7 +14,7 @@ public class Usuario {
         ADMINISTRADOR, USER, PROVEEDOR
     }
     public enum Estado{
-        ACTIVO, INNACTIVO, ELIMINADO
+        ACTIVO, INACTIVO, ELIMINADO
     }
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -23,7 +23,7 @@ public class Usuario {
     @Column(name = "nombre",length = 30, nullable = false)
     private String nombre;
     @Column(name = "apellido",length = 30, nullable = false)
-    private String apelllido;
+    private String apellido;
     @Pattern(regexp = "\\d{8}", message = "El DNI debe contener exactamente 8 dígitos numéricos")
     @Column(name = "DNI", length = 11, unique = true, nullable = false)
     private String DNI;
@@ -43,10 +43,10 @@ public class Usuario {
     public Usuario() {
     }
 
-    public Usuario(long idUsuarios, String apelllido, String DNI, String nombre, String password, Rol rol,
+    public Usuario(long idUsuarios, String apellido, String DNI, String nombre, String password, Rol rol,
                    Estado estado,  List<Paquete> usuario) {
         this.idUsuarios = idUsuarios;
-        this.apelllido = apelllido;
+        this.apellido = apellido;
         this.DNI = DNI;
         this.nombre = nombre;
         this.password = password;
@@ -71,12 +71,12 @@ public class Usuario {
         this.nombre = nombre;
     }
 
-    public String getApelllido() {
-        return apelllido;
+    public String getApellido() {
+        return apellido;
     }
 
-    public void setApelllido(String apelllido) {
-        this.apelllido = apelllido;
+    public void setApellido(String apellido) {
+        this.apellido = apellido;
     }
 
     public String getDNI() {
