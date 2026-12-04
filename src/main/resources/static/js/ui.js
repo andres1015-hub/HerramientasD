@@ -293,10 +293,8 @@
                     });
                 }
             }
-            const orderNumber = form.querySelector('[data-order-number]');
-            const numberInput = form.querySelector('[name="numeroPedido"]');
-            if (orderNumber && numberInput) orderNumber.textContent = numberInput.value.trim() || 'Se asigna al completar';
-            const step = articles ? (numberInput?.value.trim() ? 3 : 2) : 1;
+            // El número de pedido lo genera el servidor: con productos elegidos ya se puede crear.
+            const step = articles ? 3 : 1;
             form.querySelectorAll('[data-packing-step]').forEach(node => {
                 const value = Number(node.dataset.packingStep);
                 node.classList.toggle('is-current', value === step);
@@ -319,7 +317,6 @@
                 update();
             });
         });
-        form.querySelector('[name="numeroPedido"]')?.addEventListener('input', update);
         form.addEventListener('submit', event => { if (submit.disabled) event.preventDefault(); });
         document.addEventListener('ui:filter', update);
         window.addEventListener('pageshow', update);

@@ -8,7 +8,7 @@ Está hecha con Spring Boot 4 y vistas Thymeleaf renderizadas en el servidor, co
 - **Inicio de sesión y registro** por DNI, con roles y una sola sesión activa por usuario.
 - **Catálogo de productos**: búsqueda, filtros por tipo y estado, y alertas de stock bajo.
 - **Gestión de productos** (administrador): alta, edición, activar o desactivar, y entradas, salidas y ajustes de stock.
-- **Empaquetador**: arma un pedido con varios productos, descuenta el stock y genera un QR por cada línea.
+- **Empaquetador**: arma un pedido con varios productos, descuenta el stock y genera un QR por cada línea. El número de pedido se asigna automáticamente (`PED-000123`).
 - **Pedidos**: estados `Enviado` → `Recibido` / `Cancelado` (al cancelar se devuelve el stock), y **escáner QR con cámara**.
 - **Movimientos de stock** y **auditoría** de todas las operaciones.
 - **Panel** con indicadores y **exportación a CSV** de productos, pedidos y movimientos.

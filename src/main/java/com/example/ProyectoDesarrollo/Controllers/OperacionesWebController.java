@@ -62,7 +62,6 @@ public class OperacionesWebController {
 
     @Data
     public static class Armado {
-        @NotBlank @Size(min = 3, max = 50) private String numeroPedido;
         @Valid @Size(max = 500) private List<Linea> lineas = new ArrayList<>();
     }
 
@@ -275,13 +274,15 @@ public class OperacionesWebController {
 
     @PostMapping("/empaquetador") @PreAuthorize("hasAnyRole('ADMINISTRADOR','USER')")
     public String empaquetar(@Valid @ModelAttribute Armado datos, BindingResult v, Principal p, RedirectAttributes flash) {
-        final Long[] creado = {null};
+        final PaqueteResponse[] creado = {null};
         String resultado = guardar(v, () -> {
-            CrearPaqueteRequest request = new CrearPaqueteRequest(); request.setNumeroPedido(datos.getNumeroPedido());
+            CrearPaqueteRequest request = new CrearPaqueteRequest();
             for (Linea l : datos.getLineas()) if (l.getCantidad() > 0) request.getItems().add(new CrearPaqueteRequest.ItemPaquete(l.getIdProducto(), l.getCantidad()));
-            creado[0] = paquetes.crear(request, p.getName()).getIdPaquete();
+            creado[0] = paquetes.crear(request, p.getName());
         }, flash, "empaquetador");
-        return creado[0] == null ? resultado : "redirect:/operaciones/paquetes?detalle=" + creado[0];
+        if (creado[0] == null) return resultado;
+        flash.addFlashAttribute("exitoOperacion", "Pedido " + creado[0].getnPedido() + " creado correctamente.");
+        return "redirect:/operaciones/paquetes?detalle=" + creado[0].getIdPaquete();
     }
 
     private static void confirmar(boolean valor) { if (!valor) throw new DatosInvalidosException("Confirma la operación antes de continuar"); }
