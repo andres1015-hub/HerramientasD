@@ -26,7 +26,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +38,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -65,15 +65,6 @@ public class PaqueteService {
             throw new DatosInvalidosException("Los datos del paquete son obligatorios");
         }
 
-        String pedido = request.getNumeroPedido() == null ? "" : request.getNumeroPedido().trim();
-        if (!pedido.matches("^[A-Za-z0-9][A-Za-z0-9._-]{2,49}$")) {
-            throw new DatosInvalidosException(
-                    "Usa entre 3 y 50 caracteres para el pedido: letras, números, punto, guion o guion bajo");
-        }
-        if (paqueteRepository.contarPorPedido(pedido) > 0) {
-            throw new ReglaNegocioException("Ya existe un paquete con el pedido " + pedido);
-        }
-
         Usuario usuario = usuarioRepository.findByDNI(dni)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
         if (usuario.getEstado() != Usuario.Estado.ACTIVO) {
@@ -90,11 +81,16 @@ public class PaqueteService {
                     + MAX_PRODUCTOS_POR_PAQUETE + " productos distintos");
         }
 
+        // El número de pedido se genera a partir del id: primero se guarda el paquete con un
+        // marcador temporal único y luego se le asigna el número definitivo (PED-000123).
         Paquete paquete = new Paquete();
-        paquete.setnPedido(pedido);
+        paquete.setnPedido("TMP-" + UUID.randomUUID());
         paquete.setEstado(Paquete.Estado.Enviado);
         paquete.setUsuario(usuario);
         paquete.setFechaCreacion(LocalDateTime.now());
+        paquete = paqueteRepository.saveAndFlush(paquete);
+        String pedido = generarNumeroPedido(paquete.getIdPaquete());
+        paquete.setnPedido(pedido);
 
         // Bloquear siempre en el mismo orden (id de producto) para evitar deadlocks
         // cuando dos empaquetados afectan los mismos artículos.
@@ -129,17 +125,23 @@ public class PaqueteService {
             paquete.getDetalles().add(detalle);
         }
 
-        Paquete guardado;
-        try {
-            guardado = paqueteRepository.saveAndFlush(paquete);
-        } catch (DataIntegrityViolationException ex) {
-            // La restricción única de pedido evita duplicados aunque dos peticiones
-            // superen a la vez la comprobación previa.
-            throw new ReglaNegocioException("Ya existe un paquete con el pedido " + pedido);
-        }
+        Paquete guardado = paqueteRepository.saveAndFlush(paquete);
         auditoria.registrar("PAQUETE_CREADO", "PAQUETE", guardado.getIdPaquete(),
                 pedido + " · " + cantidades.size() + " producto(s)");
         return PaqueteResponse.from(guardado);
+    }
+
+    /**
+     * Número de pedido legible derivado del id (único por definición): PED-000123.
+     * Si un pedido antiguo, creado a mano, ya usara ese texto, se añade un sufijo.
+     */
+    private String generarNumeroPedido(long idPaquete) {
+        String base = String.format("PED-%06d", idPaquete);
+        String candidato = base;
+        for (int intento = 2; paqueteRepository.contarPorPedido(candidato) > 0; intento++) {
+            candidato = base + "-" + intento;
+        }
+        return candidato;
     }
 
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER', 'PROVEEDOR')")

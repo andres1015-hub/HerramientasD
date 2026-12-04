@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -56,12 +57,11 @@ class FlujoPaqueteTests {
         SoportePruebas.cerrarSesion();
     }
 
-    private static CrearPaqueteRequest pedido(String numero, long idProducto, int cantidad) {
+    private static CrearPaqueteRequest pedido(long idProducto, int cantidad) {
         CrearPaqueteRequest.ItemPaquete item = new CrearPaqueteRequest.ItemPaquete();
         item.setIdProducto(idProducto);
         item.setCantidad(cantidad);
         CrearPaqueteRequest request = new CrearPaqueteRequest();
-        request.setNumeroPedido(numero);
         request.setItems(List.of(item));
         return request;
     }
@@ -79,8 +79,7 @@ class FlujoPaqueteTests {
 
     @Test
     void crearPedidoDescuentaStockYGeneraQr() {
-        PaqueteResponse creado = paqueteService.crear(pedido("PED-T1-" + operador.getDNI(),
-                producto.getIdProducto(), 5), operador.getDNI());
+        PaqueteResponse creado = paqueteService.crear(pedido(producto.getIdProducto(), 5), operador.getDNI());
 
         assertEquals("Enviado", creado.getEstado());
         assertEquals(15, stockActual());
@@ -92,26 +91,30 @@ class FlujoPaqueteTests {
 
     @Test
     void stockInsuficienteRechazaElPedido() {
-        String numero = "PED-T2-" + operador.getDNI();
         long id = producto.getIdProducto();
         assertThrows(ReglaNegocioException.class,
-                () -> paqueteService.crear(pedido(numero, id, 21), operador.getDNI()));
+                () -> paqueteService.crear(pedido(id, 21), operador.getDNI()));
         assertEquals(20, stockActual());
     }
 
     @Test
-    void numeroDePedidoDuplicadoSeRechaza() {
-        String numero = "PED-T3-" + operador.getDNI();
-        paqueteService.crear(pedido(numero, producto.getIdProducto(), 1), operador.getDNI());
-        long id = producto.getIdProducto();
-        assertThrows(ReglaNegocioException.class,
-                () -> paqueteService.crear(pedido(numero.toLowerCase(), id, 1), operador.getDNI()));
+    void elNumeroDePedidoSeGeneraSoloYEsUnico() {
+        PaqueteResponse primero = paqueteService.crear(pedido(producto.getIdProducto(), 1), operador.getDNI());
+        PaqueteResponse segundo = paqueteService.crear(pedido(producto.getIdProducto(), 1), operador.getDNI());
+
+        assertTrue(primero.getnPedido().matches("PED-\\d{6,}"), primero.getnPedido());
+        assertTrue(segundo.getnPedido().matches("PED-\\d{6,}"), segundo.getnPedido());
+        assertNotEquals(primero.getnPedido(), segundo.getnPedido());
+        assertEquals(String.format("PED-%06d", primero.getIdPaquete()), primero.getnPedido());
+
+        // El movimiento de stock queda enlazado con el número definitivo, no con el temporal.
+        assertTrue(movimientoRepository.findAll().stream()
+                .anyMatch(m -> primero.getnPedido().equals(m.getReferencia())));
     }
 
     @Test
     void recibirPorQrMarcaElPedidoComoRecibido() {
-        PaqueteResponse creado = paqueteService.crear(pedido("PED-T4-" + operador.getDNI(),
-                producto.getIdProducto(), 2), operador.getDNI());
+        PaqueteResponse creado = paqueteService.crear(pedido(producto.getIdProducto(), 2), operador.getDNI());
         String codigo = creado.getDetalles().get(0).getCodigoQR();
 
         DetallePackageResponse leido = detalleService.obtenerPorQR(codigo);
@@ -129,8 +132,7 @@ class FlujoPaqueteTests {
 
     @Test
     void cancelarDevuelveElStockYExigeMotivo() {
-        PaqueteResponse creado = paqueteService.crear(pedido("PED-T5-" + operador.getDNI(),
-                producto.getIdProducto(), 4), operador.getDNI());
+        PaqueteResponse creado = paqueteService.crear(pedido(producto.getIdProducto(), 4), operador.getDNI());
         assertEquals(16, stockActual());
         Long idPaquete = creado.getIdPaquete();
 
@@ -150,7 +152,7 @@ class FlujoPaqueteTests {
         Usuario proveedor = SoportePruebas.crearUsuario(usuarioRepository, Usuario.Rol.PROVEEDOR,
                 Usuario.Estado.ACTIVO);
         SoportePruebas.autenticar(proveedor.getDNI(), "PROVEEDOR");
-        CrearPaqueteRequest request = pedido("PED-T6-" + proveedor.getDNI(), producto.getIdProducto(), 1);
+        CrearPaqueteRequest request = pedido(producto.getIdProducto(), 1);
 
         assertThrows(AuthorizationDeniedException.class,
                 () -> paqueteService.crear(request, proveedor.getDNI()));
