@@ -1,0 +1,9 @@
+# Proxy inverso con HTTPS automático (Let's Encrypt) para HerramientasD.
+# Requisitos: el dominio de DOMINIO apunta (registro DNS A/AAAA) a este servidor
+# y los puertos 80 y 443 están abiertos. Caddy obtiene y renueva el certificado solo.
+# HTTPS es obligatorio para que el navegador permita usar la cámara del escáner QR.
+
+{$DOMINIO} {
+	encode zstd gzip
+	reverse_proxy backend:8080
+}

@@ -1,8 +1,10 @@
 package com.example.ProyectoDesarrollo.Controllers.API;
 
+import com.example.ProyectoDesarrollo.Config.UrlPublica;
 import com.example.ProyectoDesarrollo.DTO.DetallePackageResponse;
 import com.example.ProyectoDesarrollo.DTO.DetalleQrRequest;
 import com.example.ProyectoDesarrollo.DTO.PaqueteResponse;
+import com.example.ProyectoDesarrollo.Exceptions.DatosInvalidosException;
 import com.example.ProyectoDesarrollo.Models.Paquete;
 import com.example.ProyectoDesarrollo.Services.DetallePackageService;
 import com.example.ProyectoDesarrollo.Services.PaqueteService;
@@ -26,6 +28,7 @@ public class DetallePackageController {
     private final DetallePackageService service;
     private final QRService qrService;
     private final PaqueteService paqueteService;
+    private final UrlPublica urlPublica;
 
     @PostMapping(value = "/qr", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
@@ -43,6 +46,9 @@ public class DetallePackageController {
             produces = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER')")
     public PaqueteResponse recibirPorQR(@Valid @RequestBody DetalleQrRequest request) {
+        if (!Boolean.TRUE.equals(request.getConfirmado())) {
+            throw new DatosInvalidosException("Confirma la recepción enviando \"confirmado\": true");
+        }
         DetallePackageResponse detalle = service.obtenerPorQR(request.getCodigoQR());
         return paqueteService.cambiarEstado(detalle.getIdPaquete(), Paquete.Estado.Recibido, null);
     }
@@ -60,8 +66,9 @@ public class DetallePackageController {
             throw new AuthenticationCredentialsNotFoundException("Debes iniciar sesión para ver el QR");
         }
         DetallePackageResponse dto = service.obtenerPorId(id);
-        // Mantiene el destino en el mismo origen sin confiar en Host/X-Forwarded-Host.
-        String destino = "/operaciones/paquetes?detalle=" + dto.getIdPaquete();
+        // Enlace absoluto tomado de APP_URL_PUBLICA (nunca de Host/X-Forwarded-Host), para que
+        // el QR también se abra con la cámara normal del móvil.
+        String destino = urlPublica.enlaceRecepcion(dto.getIdPaquete());
         byte[] png = qrService.generarPNG(destino, 300, 300);
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_PNG)
