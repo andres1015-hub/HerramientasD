@@ -89,16 +89,33 @@ Qué queda protegido:
 gunzip -c backups/herramientasd_AAAA-MM-DD_HHMM.sql.gz | docker compose exec -T postgres-db psql -U postgres -d Proyecto_HDesarrollo
 ```
 
-### Plataformas gestionadas (Render, Railway…)
+### Render (recomendado para empezar)
+
+El repositorio incluye un *Blueprint* (`render.yaml`) que crea la base de datos PostgreSQL y la aplicación de una vez:
+
+1. Entra en <https://dashboard.render.com> e inicia sesión con GitHub.
+2. **New → Blueprint** y elige este repositorio (rama `main`).
+3. Render pide `ADMIN_INICIAL_DNI` (8 dígitos) y `ADMIN_INICIAL_PASSWORD` (mínimo 8 caracteres): son los datos del primer administrador.
+4. Pulsa **Apply**. La primera compilación tarda unos minutos; cuando el servicio `herramientasd` aparezca como *Live*, abre su URL `https://herramientasd….onrender.com` e inicia sesión con ese DNI.
+
+No hace falta configurar nada más: la app toma la conexión de la base de datos (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`), la URL pública de los QR (`RENDER_EXTERNAL_URL`) y el puerto (`PORT`) que pone Render, y como Render ya sirve por HTTPS, la cámara del escáner funciona en el móvil. Cada `push` a `main` vuelve a desplegar.
+
+Limitaciones del plan gratuito:
+
+- La app se **duerme** tras ~15 minutos sin visitas; la siguiente visita tarda alrededor de un minuto en responder.
+- La base de datos gratuita **caduca a los 30 días** y no tiene copias de seguridad. Para uso real, cambia la base de datos a un plan de pago en el panel (o exporta los datos antes con `pg_dump`).
+- Si usas un dominio propio, añade en el panel `APP_URL_PUBLICA=https://tu-dominio` para que los QR lo usen.
+
+### Otras plataformas gestionadas (Railway…)
 
 Usan el `Dockerfile` directamente y ponen ellas el HTTPS y la base de datos. Define en su panel:
 
-- `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD` (de su PostgreSQL);
+- la base de datos con `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD`, o por piezas con `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`;
 - `APP_URL_PUBLICA` (la URL `https://` que te asignen);
-- `SESSION_COOKIE_SECURE=true`;
+- `SESSION_COOKIE_SECURE=true` y `FORWARD_HEADERS_STRATEGY=framework`;
 - `ADMIN_INICIAL_DNI` y `ADMIN_INICIAL_PASSWORD`.
 
-La app respeta la variable `PORT` que inyectan estas plataformas. En los planes gratuitos la app se "duerme" cuando no hay actividad, y algunas borran la base de datos pasado un tiempo.
+La app respeta la variable `PORT` que inyectan estas plataformas.
 
 ## Ejecución sin Docker
 
@@ -147,8 +164,9 @@ Se activan con `SPRING_PROFILES_ACTIVE`, por ejemplo `SPRING_PROFILES_ACTIVE=dem
 | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://localhost:5432/Proyecto_HDesarrollo` | Conexión a PostgreSQL. |
 | `SPRING_DATASOURCE_USERNAME` | `postgres` | Usuario de la base de datos. |
 | `SPRING_DATASOURCE_PASSWORD` | *(vacío)* | Contraseña de la base de datos. |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | *(vacío)* | Alternativa por piezas a `SPRING_DATASOURCE_*` (la usa Render). |
 | `SERVER_PORT` / `PORT` | `8080` | Puerto HTTP de la aplicación. |
-| `APP_URL_PUBLICA` | *(vacío)* | URL pública `https://…`; los QR la incluyen para abrirse con la cámara del móvil. |
+| `APP_URL_PUBLICA` | *(vacío; en Render, `RENDER_EXTERNAL_URL`)* | URL pública `https://…`; los QR la incluyen para abrirse con la cámara del móvil. |
 | `APP_ZONA_HORARIA` | `America/Lima` | Zona horaria de las fechas guardadas. |
 | `SWAGGER_ENABLED` | `false` | Activa `/swagger-ui.html` y `/v3/api-docs`. |
 | `JAVA_OPTS` | `-XX:MaxRAMPercentage=75` | Opciones de la JVM en el contenedor. |
@@ -158,6 +176,7 @@ Se activan con `SPRING_PROFILES_ACTIVE`, por ejemplo `SPRING_PROFILES_ACTIVE=dem
 | `ADMIN_INICIAL_DNI` / `ADMIN_INICIAL_PASSWORD` | *(vacío)* | Primer administrador (ver arriba). |
 | `DEMO_ADMIN_PASSWORD` | *(vacío)* | Solo con el perfil `demo`. |
 | `SESSION_COOKIE_SECURE` | `false` | `true` cuando se sirve por HTTPS. |
+| `FORWARD_HEADERS_STRATEGY` | `native` | `framework` en plataformas con proxy propio (Render). |
 | `SPRING_JPA_SHOW_SQL` | `false` | Muestra las consultas SQL en el log. |
 
 ## Base de datos y migraciones
