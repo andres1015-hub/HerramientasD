@@ -1,6 +1,9 @@
-# Arranque: copia .env.example a .env, completa las contraseñas y ejecuta
-#   docker compose up -d --build
-# pgAdmin es opcional: docker compose --profile herramientas up -d
+# Uso (ver README):
+#   Local:       docker compose up -d --build                      -> http://localhost:8080
+#   Producción:  docker compose --profile produccion up -d --build -> https://$DOMINIO
+#                (añade Caddy con HTTPS automático y copias diarias de la base de datos)
+#   pgAdmin:     docker compose --profile herramientas up -d
+# Todos los valores salen del archivo .env (copia .env.example).
 
 services:
   postgres-db:
@@ -10,8 +13,11 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-Proyecto_HDesarrollo}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en el archivo .env}
+      TZ: ${APP_ZONA_HORARIA:-America/Lima}
+      PGTZ: ${APP_ZONA_HORARIA:-America/Lima}
+    # Solo accesible desde el propio servidor: nunca publicar PostgreSQL a internet.
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -24,21 +30,83 @@ services:
   backend:
     build: .
     container_name: herramientasd_backend
+    # Por defecto solo en 127.0.0.1: en producción entra por Caddy (HTTPS).
+    # Para abrirlo en la red local pon APP_BIND=0.0.0.0 en .env.
     ports:
-      - "${APP_PORT:-8080}:8080"
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8080"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/${POSTGRES_DB:-Proyecto_HDesarrollo}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en el archivo .env}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
+      APP_URL_PUBLICA: ${APP_URL_PUBLICA:-}
+      APP_ZONA_HORARIA: ${APP_ZONA_HORARIA:-America/Lima}
+      TZ: ${APP_ZONA_HORARIA:-America/Lima}
       ADMIN_INICIAL_DNI: ${ADMIN_INICIAL_DNI:-}
       ADMIN_INICIAL_PASSWORD: ${ADMIN_INICIAL_PASSWORD:-}
       DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
     depends_on:
       postgres-db:
         condition: service_healthy
     restart: unless-stopped
+
+  # ---- Perfil "produccion" ----
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: herramientasd_caddy
+    profiles: ["produccion"]
+    environment:
+      DOMINIO: ${DOMINIO:?Define DOMINIO en el archivo .env (p. ej. herramientas.midominio.com)}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  backup:
+    image: postgres:16-alpine
+    container_name: herramientasd_backup
+    profiles: ["produccion"]
+    environment:
+      PGHOST: postgres-db
+      PGDATABASE: ${POSTGRES_DB:-Proyecto_HDesarrollo}
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en el archivo .env}
+      TZ: ${APP_ZONA_HORARIA:-America/Lima}
+      BACKUP_DIAS: ${BACKUP_DIAS:-14}
+    # Una copia comprimida al arrancar y luego cada 24 h en ./backups; borra las de más de BACKUP_DIAS días.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while true; do
+          archivo="/backups/herramientasd_$$(date +%Y-%m-%d_%H%M).sql.gz"
+          if pg_dump --no-owner | gzip > "$$archivo.tmp"; then
+            mv "$$archivo.tmp" "$$archivo"; echo "Copia creada: $$archivo"
+          else
+            rm -f "$$archivo.tmp"; echo "ERROR: no se pudo crear la copia" >&2
+          fi
+          find /backups -name 'herramientasd_*.sql.gz' -mtime +$$BACKUP_DIAS -delete
+          sleep 86400
+        done
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ---- Perfil "herramientas" ----
 
   pgadmin:
     image: dpage/pgadmin4
@@ -48,7 +116,7 @@ services:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-}
     ports:
-      - "${PGADMIN_PORT:-5050}:80"
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
     depends_on:
       postgres-db:
         condition: service_healthy
@@ -58,3 +126,5 @@ services:
 volumes:
   postgres_data:
   pgadmin_data:
+  caddy_data:
+  caddy_config:

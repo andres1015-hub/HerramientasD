@@ -47,7 +47,7 @@ public class OperacionesWebController {
     public static class Filtros {
         private String nombre, tipo, busqueda, pedido, estado, rol, accion, entidad, usuario;
         private Boolean activo;
-        private boolean stockBajo;
+        private boolean stockBajo, recepcion;
         private Long idProducto, editar, detalle;
         @Min(0) private int pagina;
         @Min(1) @Max(100) private int tamanio = 10;
@@ -116,7 +116,12 @@ public class OperacionesWebController {
             }
             case "paquetes" -> {
                 pagina = paquetes.buscar(opcion(Paquete.Estado.class, f.estado), f.pedido, f.desde, f.hasta, f.pagina, f.tamanio);
-                if (f.detalle != null) model.addAttribute("pedidoDetalle", paquetes.obtenerPorId(f.detalle));
+                if (f.detalle != null) {
+                    model.addAttribute("pedidoDetalle", paquetes.obtenerPorId(f.detalle));
+                    model.addAttribute("esCreador", paquetes.esCreador(f.detalle));
+                    // Llegada desde el QR: se abre la ventana de confirmación de recepción.
+                    model.addAttribute("abrirRecepcion", f.recepcion);
+                }
             }
             case "movimientos" -> {
                 administrador();
@@ -269,7 +274,11 @@ public class OperacionesWebController {
     @PostMapping("/paquetes/{id}/estado") @PreAuthorize("hasAnyRole('ADMINISTRADOR','USER')")
     public String estadoPaquete(@PathVariable Long id, @Valid @ModelAttribute CambiarEstadoPaqueteRequest datos, BindingResult v,
                                 @RequestParam(defaultValue = "false") boolean confirmado, RedirectAttributes flash) {
-        return guardar(v, () -> { confirmar(confirmado); paquetes.cambiarEstado(id, datos.getEstado(), datos.getMotivo()); }, flash, "paquetes?detalle=" + id);
+        String destino = guardar(v, () -> { confirmar(confirmado); paquetes.cambiarEstado(id, datos.getEstado(), datos.getMotivo()); }, flash, "paquetes?detalle=" + id);
+        if (datos.getEstado() == Paquete.Estado.Recibido && flash.getFlashAttributes().containsKey("exitoOperacion")) {
+            flash.addFlashAttribute("exitoOperacion", "Recepción confirmada. ¡Gracias!");
+        }
+        return destino;
     }
 
     @PostMapping("/empaquetador") @PreAuthorize("hasAnyRole('ADMINISTRADOR','USER')")

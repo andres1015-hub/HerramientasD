@@ -64,13 +64,34 @@
             </table>
         </div>
         <div class="management-grid section-block" sec:authorize="hasAnyRole('ADMINISTRADOR','USER')" th:if="${pedidoDetalle.estado == 'Enviado'}">
-            <section class="panel"><h3>Marcar recibido</h3><p>Confirma cuando el paquete haya llegado a su destino.</p>
+            <section class="panel" th:if="${esCreador}"><h3>Marcar recibido</h3><p>Confirma cuando el paquete haya llegado a su destino. También puedes escanear su código QR.</p>
                 <form method="post" th:action="@{/operaciones/paquetes/{id}/estado(id=${pedidoDetalle.idPaquete})}" class="ops-form"><input type="hidden" name="estado" value="Recibido"><label class="confirmation"><input type="checkbox" name="confirmado" value="true" required> Confirmo esta operación</label><button class="button button-primary" type="submit">Marcar recibido</button></form>
             </section>
+            <section class="panel" th:unless="${esCreador}"><h3>Recepción</h3><p>Solo quien hizo el pedido puede confirmar su recepción, al recibir el paquete y escanear su código QR.</p></section>
             <section class="panel"><h3>Cancelar pedido</h3><p>Al cancelar, el servidor devuelve las existencias.</p>
                 <form method="post" th:action="@{/operaciones/paquetes/{id}/estado(id=${pedidoDetalle.idPaquete})}" class="ops-form"><input type="hidden" name="estado" value="Cancelado"><div class="field"><label for="motivo-form3">Motivo de cancelación</label><input id="motivo-form3" name="motivo" type="text" required minlength="3" maxlength="255"></div><label class="confirmation"><input type="checkbox" name="confirmado" value="true" required> Confirmo esta operación</label><button class="button button-secondary" type="submit">Cancelar pedido</button></form>
             </section>
         </div>
+        <dialog class="ops-dialog recepcion-dialog" data-recepcion-dialog th:if="${abrirRecepcion}" open aria-labelledby="recepcion-titulo">
+            <p class="eyebrow">Código QR leído</p>
+            <h2 id="recepcion-titulo" th:text="${'Pedido ' + pedidoDetalle.nPedido}">Pedido</h2>
+            <th:block th:if="${pedidoDetalle.estado == 'Enviado' and esCreador}">
+                <p>¿Confirmas que recibiste este pedido?</p>
+                <p class="field-help" th:text="${#lists.size(pedidoDetalle.detalles) + ' producto(s) · ' + pedidoDetalle.totalUnidades + ' unidad(es) · S/ ' + #numbers.formatDecimal(pedidoDetalle.total,1,2)}"></p>
+                <form method="post" th:action="@{/operaciones/paquetes/{id}/estado(id=${pedidoDetalle.idPaquete})}" class="recepcion-acciones">
+                    <input type="hidden" name="estado" value="Recibido"><input type="hidden" name="confirmado" value="true">
+                    <button class="button button-primary" type="submit">Sí, confirmar recepción</button>
+                    <button class="button button-secondary" type="button" data-close-recepcion>Ahora no</button>
+                </form>
+            </th:block>
+            <th:block th:unless="${pedidoDetalle.estado == 'Enviado' and esCreador}">
+                <p th:if="${pedidoDetalle.estado == 'Enviado'}">Este pedido está en camino. Solo quien lo hizo puede confirmar su recepción.</p>
+                <p th:if="${pedidoDetalle.estado == 'Recibido'}" th:text="${'Este pedido ya fue recibido' + (pedidoDetalle.fechaCambioEstado != null ? ' el ' + #temporals.format(pedidoDetalle.fechaCambioEstado,'dd/MM/yyyy HH:mm') : '') + '.'}">Ya recibido.</p>
+                <p th:if="${pedidoDetalle.estado == 'Cancelado'}">Este pedido fue cancelado; no se puede recibir.</p>
+                <div class="recepcion-acciones"><button class="button button-secondary" type="button" data-close-recepcion>Cerrar</button></div>
+            </th:block>
+        </dialog>
+        <script th:if="${abrirRecepcion}" th:src="@{/js/recepcion.js}" defer></script>
     </section>
 </section>
 </body>

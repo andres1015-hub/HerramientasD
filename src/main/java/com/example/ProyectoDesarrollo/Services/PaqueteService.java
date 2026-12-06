@@ -156,6 +156,13 @@ public class PaqueteService {
                 .toList();
     }
 
+    /** ¿El usuario con sesión creó este pedido? (decide si puede confirmar la recepción). */
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER', 'PROVEEDOR')")
+    @Transactional(readOnly = true)
+    public boolean esCreador(Long id) {
+        return paqueteRepository.findById(id).map(acceso::esCreador).orElse(false);
+    }
+
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'USER', 'PROVEEDOR')")
     @Transactional(readOnly = true)
     public PaqueteResponse obtenerPorId(Long id) {
@@ -245,6 +252,11 @@ public class PaqueteService {
         Paquete paquete = paqueteRepository.findByIdWithRelationsForUpdate(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Paquete no encontrado"));
         acceso.verificarLectura(paquete);
+        // La recepción la confirma quien hizo el pedido (al escanear el QR del paquete),
+        // nunca otra persona en su nombre, ni siquiera un administrador.
+        if (nuevoEstado == Paquete.Estado.Recibido && !acceso.esCreador(paquete)) {
+            throw new ReglaNegocioException("Solo quien hizo el pedido puede confirmar su recepción");
+        }
 
         Paquete.Estado actual = paquete.getEstado();
         if (actual == nuevoEstado) {

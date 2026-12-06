@@ -49,6 +49,57 @@ El registro público solo permite crear cuentas `USER` o `PROVEEDOR`. El primer 
 
 pgAdmin es opcional (define `PGADMIN_PASSWORD` en `.env`): `docker compose --profile herramientas up -d`, y luego <http://localhost:5050>.
 
+## Despliegue en producción (servidor con Docker)
+
+Pensado para un VPS (DigitalOcean, Hetzner, Contabo…) con Docker instalado. El perfil `produccion` añade **Caddy**, que obtiene y renueva solo el certificado HTTPS, y un servicio de **copias diarias** de la base de datos.
+
+1. **Dominio:** crea un registro DNS de tipo `A` que apunte tu dominio (o subdominio) a la IP del servidor, y abre los puertos 80 y 443.
+2. **Código:** en el servidor, `git clone` del repositorio y `cp .env.example .env`.
+3. **Configuración** en `.env`:
+
+   | Variable | Valor |
+   |----------|-------|
+   | `POSTGRES_PASSWORD` | una contraseña larga y aleatoria |
+   | `ADMIN_INICIAL_DNI` / `ADMIN_INICIAL_PASSWORD` | el primer administrador |
+   | `DOMINIO` | `herramientas.midominio.com` |
+   | `APP_URL_PUBLICA` | `https://herramientas.midominio.com` |
+   | `SESSION_COOKIE_SECURE` | `true` |
+
+4. **Arranque:**
+
+   ```bash
+   docker compose --profile produccion up -d --build
+   ```
+
+5. Abre `https://<tu dominio>`. El primer arranque puede tardar un minuto mientras Caddy obtiene el certificado.
+
+Para **actualizar** a una versión nueva: `git pull` y repite el paso 4.
+
+Qué queda protegido:
+
+- PostgreSQL y la app solo escuchan en `127.0.0.1`; desde internet solo se entra por Caddy, con HTTPS.
+- Swagger está apagado (`SWAGGER_ENABLED=false`).
+- El login se bloquea 15 minutos tras 5 intentos fallidos con un mismo DNI, o tras 20 desde una misma IP.
+- Las fechas se guardan en hora de Lima (`APP_ZONA_HORARIA`), aunque el servidor esté en UTC.
+- Docker reinicia la app si deja de responder (`HEALTHCHECK` sobre `/actuator/health`).
+
+**Copias de seguridad:** se guardan en `./backups` (una al arrancar y luego cada 24 h; se conservan `BACKUP_DIAS` días). Conviene copiarlas también fuera del servidor. Para restaurar una:
+
+```bash
+gunzip -c backups/herramientasd_AAAA-MM-DD_HHMM.sql.gz | docker compose exec -T postgres-db psql -U postgres -d Proyecto_HDesarrollo
+```
+
+### Plataformas gestionadas (Render, Railway…)
+
+Usan el `Dockerfile` directamente y ponen ellas el HTTPS y la base de datos. Define en su panel:
+
+- `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD` (de su PostgreSQL);
+- `APP_URL_PUBLICA` (la URL `https://` que te asignen);
+- `SESSION_COOKIE_SECURE=true`;
+- `ADMIN_INICIAL_DNI` y `ADMIN_INICIAL_PASSWORD`.
+
+La app respeta la variable `PORT` que inyectan estas plataformas. En los planes gratuitos la app se "duerme" cuando no hay actividad, y algunas borran la base de datos pasado un tiempo.
+
 ## Ejecución sin Docker
 
 Con PostgreSQL corriendo y la base `Proyecto_HDesarrollo` creada:
@@ -83,7 +134,7 @@ Después del primer arranque puedes quitar `ADMIN_INICIAL_PASSWORD` del entorno.
 | Perfil | Uso |
 |--------|-----|
 | *(ninguno)* | Producción. No crea datos de ejemplo y no muestra el SQL. |
-| `dev` | Desarrollo: muestra el SQL y los logs en nivel DEBUG. |
+| `dev` | Desarrollo: muestra el SQL, los logs en nivel DEBUG y activa Swagger. |
 | `demo` | Carga las cuentas administrador `12345678` y `01234567`, cuya contraseña es `DEMO_ADMIN_PASSWORD`, además de un producto y un pedido de ejemplo. **No usar en producción.** |
 | `test` | Lo usan las pruebas automáticas (H2 en memoria). |
 
@@ -96,7 +147,14 @@ Se activan con `SPRING_PROFILES_ACTIVE`, por ejemplo `SPRING_PROFILES_ACTIVE=dem
 | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://localhost:5432/Proyecto_HDesarrollo` | Conexión a PostgreSQL. |
 | `SPRING_DATASOURCE_USERNAME` | `postgres` | Usuario de la base de datos. |
 | `SPRING_DATASOURCE_PASSWORD` | *(vacío)* | Contraseña de la base de datos. |
-| `SERVER_PORT` | `8080` | Puerto HTTP de la aplicación. |
+| `SERVER_PORT` / `PORT` | `8080` | Puerto HTTP de la aplicación. |
+| `APP_URL_PUBLICA` | *(vacío)* | URL pública `https://…`; los QR la incluyen para abrirse con la cámara del móvil. |
+| `APP_ZONA_HORARIA` | `America/Lima` | Zona horaria de las fechas guardadas. |
+| `SWAGGER_ENABLED` | `false` | Activa `/swagger-ui.html` y `/v3/api-docs`. |
+| `JAVA_OPTS` | `-XX:MaxRAMPercentage=75` | Opciones de la JVM en el contenedor. |
+| `DOMINIO` | *(vacío)* | Solo con el perfil `produccion`: dominio para el HTTPS de Caddy. |
+| `APP_BIND` | `127.0.0.1` | Interfaz donde Docker publica la app (`0.0.0.0` = toda la red). |
+| `BACKUP_DIAS` | `14` | Días que se conservan las copias de la base de datos. |
 | `ADMIN_INICIAL_DNI` / `ADMIN_INICIAL_PASSWORD` | *(vacío)* | Primer administrador (ver arriba). |
 | `DEMO_ADMIN_PASSWORD` | *(vacío)* | Solo con el perfil `demo`. |
 | `SESSION_COOKIE_SECURE` | `false` | `true` cuando se sirve por HTTPS. |
@@ -111,11 +169,24 @@ El esquema lo gestiona **Flyway** (`src/main/resources/db/migration`) y Hibernat
 
 ## Escáner QR y HTTPS
 
-Los navegadores solo permiten usar la cámara en **HTTPS** o en `localhost`. Para escanear desde un móvil u otro equipo, publica la aplicación detrás de un proxy inverso con HTTPS (Nginx, Caddy, Traefik…) y define `SESSION_COOKIE_SECURE=true`. La aplicación ya respeta las cabeceras `X-Forwarded-*`.
+Los navegadores solo permiten usar la cámara en **HTTPS** o en `localhost`. En producción, el perfil `produccion` (Caddy) da HTTPS automático. Si usas otro proxy inverso (Nginx, Traefik…), la aplicación ya respeta las cabeceras `X-Forwarded-*`.
+
+Hay dos formas de leer el QR de un pedido:
+
+- **Escáner de la app** (Pedidos → «Escanear QR con cámara»): funciona con los QR nuevos y con los antiguos.
+- **Cámara normal del móvil o Google Lens:** con `APP_URL_PUBLICA` definida, el QR contiene el enlace completo (`https://…/operaciones/paquetes?detalle=…&recepcion=1`). Si no hay sesión iniciada, pide el login y luego abre el pedido.
+
+**Confirmar la recepción.** Leer el QR nunca marca el pedido por sí solo: abre una ventana que pide confirmar.
+
+- Solo **quien hizo el pedido** puede confirmarlo como `Recibido`; ni siquiera un administrador puede hacerlo en su nombre.
+- Los demás ven un aviso del estado del pedido. El administrador sí puede cancelarlo.
+- En la API, `POST /api/detalle/qr/recibir` exige `"confirmado": true` y aplica la misma regla.
 
 El lector usa la API nativa `BarcodeDetector` cuando el navegador la tiene. Si no (Firefox, Safari, Chrome o Edge en Windows y Linux), carga automáticamente la librería incluida `html5-qrcode`.
 
 ## API y documentación
+
+Swagger está apagado por defecto. Se activa con el perfil `dev` o con `SWAGGER_ENABLED=true`:
 
 - Swagger UI: <http://localhost:8080/swagger-ui.html>
 - OpenAPI JSON: <http://localhost:8080/v3/api-docs>

@@ -20,6 +20,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.DelegatingAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcherEntry;
@@ -38,8 +40,13 @@ public class SecurityConfig {
     private static final RequestMatcher API = request -> request.getRequestURI().startsWith("/api/");
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, IntentosLogin intentos) throws Exception {
+        SavedRequestAwareAuthenticationSuccessHandler destinoTrasLogin = new SavedRequestAwareAuthenticationSuccessHandler();
+        destinoTrasLogin.setDefaultTargetUrl("/");
+
         http
+                // Límite de intentos: corta el POST /login de un DNI o IP bloqueados.
+                .addFilterBefore(new LimiteIntentosLoginFilter(intentos), UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
 
                         // Público: inicio, login, auto-registro y recursos estáticos
@@ -83,8 +90,18 @@ public class SecurityConfig {
                         .loginPage("/login")
                         .usernameParameter("dni")
                         .passwordParameter("password")
-                        .defaultSuccessUrl("/")
-                        .failureUrl("/login?error")
+                        // Tras el login vuelve a la página pedida (p. ej. el enlace de un QR).
+                        .successHandler((request, response, authentication) -> {
+                            intentos.registrarExito(authentication.getName());
+                            destinoTrasLogin.onAuthenticationSuccess(request, response, authentication);
+                        })
+                        .failureHandler((request, response, ex) -> {
+                            String dni = request.getParameter("dni");
+                            intentos.registrarFallo(dni, request.getRemoteAddr());
+                            boolean bloqueado = intentos.bloqueado(dni, request.getRemoteAddr());
+                            response.sendRedirect(request.getContextPath()
+                                    + (bloqueado ? "/login?bloqueado" : "/login?error"));
+                        })
                         .permitAll()
                 )
                 .logout(logout -> logout

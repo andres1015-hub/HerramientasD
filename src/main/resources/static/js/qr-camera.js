@@ -47,15 +47,23 @@
             return false;
         }
 
-        if (destination.origin !== window.location.origin
-            || destination.pathname !== "/operaciones/paquetes"
-            || !/^\d+$/.test(destination.searchParams.get("detalle") || "")) {
+        // Se aceptan QR antiguos (ruta relativa) y nuevos (URL completa de APP_URL_PUBLICA),
+        // aunque se haya entrado por otra dirección (www, IP, localhost). Solo se usa el número
+        // de pedido: la navegación queda siempre dentro de esta misma aplicación.
+        const detalle = destination.searchParams.get("detalle") || "";
+        if (!/^(https?:)$/.test(destination.protocol)
+            || !/\/operaciones\/paquetes\/?$/.test(destination.pathname)
+            || !/^\d{1,18}$/.test(detalle)) {
             status.textContent = "Este QR no corresponde a un pedido de esta aplicación.";
             return false;
         }
 
         stopCamera();
-        window.location.assign(destination.href);
+        const interno = new URL("/operaciones/paquetes", window.location.origin);
+        interno.searchParams.set("detalle", detalle);
+        // Abre la ventana de "confirmar recepción": escanear nunca marca el pedido por sí solo.
+        interno.searchParams.set("recepcion", "1");
+        window.location.assign(interno.href);
         return true;
     }
 

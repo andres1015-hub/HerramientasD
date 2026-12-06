@@ -39,3 +39,6 @@ build/
 ### Variables de entorno y logs locales ###
 .env
 *.log
+
+### Copias de seguridad de la base de datos ###
+backups/

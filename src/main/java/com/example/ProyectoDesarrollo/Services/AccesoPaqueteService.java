@@ -39,6 +39,12 @@ public class AccesoPaqueteService {
         return verTodos() ? null : dniActual();
     }
 
+    /** ¿El usuario con sesión es quien creó el pedido? */
+    public boolean esCreador(Paquete paquete) {
+        return paquete != null && paquete.getUsuario() != null
+                && dniActual().equals(paquete.getUsuario().getDNI());
+    }
+
     public void verificarLectura(Paquete paquete) {
         if (paquete == null || verTodos()) {
             return;

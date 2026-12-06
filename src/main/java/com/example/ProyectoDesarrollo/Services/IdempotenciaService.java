@@ -1,5 +1,11 @@
 package com.example.ProyectoDesarrollo.Services;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import com.example.ProyectoDesarrollo.Exceptions.DatosInvalidosException;
 import com.example.ProyectoDesarrollo.Exceptions.ReglaNegocioException;
 import com.example.ProyectoDesarrollo.Models.Idempotencia;
@@ -26,9 +32,23 @@ import java.util.HexFormat;
 public class IdempotenciaService {
 
     private static final int MAX_CLAVE = 200;
+    /** Tiempo durante el que un reintento con la misma clave recibe la respuesta guardada. */
+    static final Duration RETENCION = Duration.ofHours(24);
+    private static final Logger log = LoggerFactory.getLogger(IdempotenciaService.class);
 
     private final IdempotenciaRepository repository;
     private final ObjectMapper objectMapper;
+
+    /** Borra las claves con más de {@link #RETENCION}: sin esto la tabla crecería sin límite. */
+    @Scheduled(cron = "${app.idempotencia.limpieza-cron:0 30 3 * * *}")
+    @Transactional
+    public int limpiarCaducadas() {
+        int borradas = repository.borrarCreadasAntesDe(LocalDateTime.now().minus(RETENCION));
+        if (borradas > 0) {
+            log.info("Limpieza de idempotencia: {} clave(s) caducada(s) eliminada(s)", borradas);
+        }
+        return borradas;
+    }
 
     /** Resultado de intentar reservar una clave. */
     public record Reserva(boolean nueva, Idempotencia registro) {

@@ -21,8 +21,15 @@ RUN addgroup -S app && adduser -S app -G app
 COPY --from=build --chown=app:app /app/target/*.jar app.jar
 USER app
 
+# Zona horaria de la operación (la app también la fija con APP_ZONA_HORARIA) y
+# límite de memoria relativo al contenedor para no exceder planes pequeños.
+ENV TZ=America/Lima     APP_ZONA_HORARIA=America/Lima     JAVA_OPTS="-XX:MaxRAMPercentage=75"
+
 # Exponer el puerto por defecto de Spring Boot
 EXPOSE 8080
 
-# Comando para ejecutar la aplicación
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Docker marca el contenedor como "unhealthy" si la app deja de responder.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3     CMD wget -q -O /dev/null "http://127.0.0.1:${SERVER_PORT:-${PORT:-8080}}/actuator/health" || exit 1
+
+# Comando para ejecutar la aplicación (exec: Java recibe las señales de parada)
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

@@ -562,3 +562,6 @@
 @media (prefers-reduced-motion: reduce) {
     .ops-product, .dismissible-message, .java-nav a::after, .stock-replenish::before { animation: none; transition: none; }
 }
+.recepcion-dialog { width: min(520px, calc(100% - 32px)); }
+.recepcion-dialog h2 { padding-right: 0; }
+.recepcion-acciones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
