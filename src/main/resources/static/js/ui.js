@@ -323,10 +323,27 @@
         update();
         const summaryCard = form.querySelector('[data-packing-summary-card]');
         const summaryToggle = form.querySelector('[data-summary-toggle]');
-        summaryToggle?.addEventListener('click', () => {
-            const collapsed = summaryCard.classList.toggle('is-collapsed');
-            summaryToggle.setAttribute('aria-expanded', String(!collapsed));
-        });
+        const setCollapsed = collapsed => {
+            summaryCard?.classList.toggle('is-collapsed', collapsed);
+            summaryToggle?.setAttribute('aria-expanded', String(!collapsed));
+        };
+        summaryToggle?.addEventListener('click', () => setCollapsed(!summaryCard.classList.contains('is-collapsed')));
+        // En el celular el resumen es una hoja inferior: empieza cerrada para no tapar los productos.
+        if (summaryCard && window.matchMedia('(max-width: 600px)').matches) setCollapsed(true);
+        // Línea corta en la cabecera con lo elegido y el total, visible aunque el resumen esté cerrado.
+        const mini = form.querySelector('[data-summary-mini]');
+        const items = form.querySelector('[data-item-count]');
+        const total = form.querySelector('[data-packer-total]');
+        const refreshMini = () => {
+            if (!mini || !items || !total) return;
+            const n = Number(items.textContent) || 0;
+            mini.textContent = n === 0 ? 'Sin productos' : `${n} ${n === 1 ? 'producto' : 'productos'} · ${total.textContent}`;
+        };
+        if (items && total) {
+            const observer = new MutationObserver(refreshMini);
+            [items, total].forEach(node => observer.observe(node, { childList: true, characterData: true, subtree: true }));
+        }
+        refreshMini();
     });
 
     // Datos locales como porcentaje o estado visual para gráficos que también tienen leyenda de texto.

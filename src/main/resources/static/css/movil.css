@@ -1,0 +1,118 @@
+/* ===================================================================
+   Ajustes para celular (pantallas de hasta 600 px).
+   Objetivo: menos desplazamiento, la información importante arriba
+   y botones cómodos para el pulgar. Se carga después del resto.
+   =================================================================== */
+/* La línea corta del resumen solo se usa en la hoja inferior del celular. */
+.packing-summary-mini { display: none; }
+
+@media (max-width: 600px) {
+
+    /* Respeta la barra inferior de Safari y la "isla" del iPhone. */
+    .workspace { padding-bottom: calc(34px + env(safe-area-inset-bottom)); }
+    .workspace-topbar { padding-top: env(safe-area-inset-top); }
+
+    /* ---------- Encabezado de cada sección: compacto ---------- */
+    .page-hero { gap: 14px; margin-bottom: 16px; padding: 18px 18px 16px; border-radius: 16px; }
+    .page-hero h1 { font-size: 1.65rem; line-height: 1.1; }
+    .page-hero .hero-eyebrow { display: none; }
+    .page-hero-subtitle { margin-top: 6px; font-size: .86rem; line-height: 1.4; }
+    .hero-action { min-height: 44px; }
+
+    /* ---------- Filtros: dos columnas en lugar de una ---------- */
+    .ops-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px; }
+    .ops-filters .field label { font-size: .78rem; }
+    .ops-filters .date-range { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .ops-filters .button { min-height: 44px; }
+    .ops-filters > .field:only-of-type,
+    .ops-filters > .field:first-child:nth-last-child(3) { grid-column: 1 / -1; }
+
+    /* ---------- Tablas como tarjetas compactas ---------- */
+    .table-scroll { overflow: visible; }
+    .ops-table, .packing-products .ops-table { min-width: 0; }
+    .ops-table td[data-label="Cantidad"]:has(.quantity-stepper) { grid-column: 1 / -1; }
+    .ops-table tbody { display: grid; gap: 12px; }
+    .ops-table tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 14px;
+        padding: 14px;
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        background: var(--surface);
+    }
+    .ops-table tr:last-child { border-bottom: 1px solid var(--rule); }
+    .ops-table td { padding: 0; text-align: left; }
+    .ops-table td::before { margin-bottom: 2px; font-size: .7rem; letter-spacing: .02em; text-transform: uppercase; }
+    /* Las acciones (Ver pedido, Ver QR, Administrar…) ocupan todo el ancho. */
+    .ops-table td:last-child:has(.button) { grid-column: 1 / -1; }
+    .ops-table td:last-child:has(.button)::before { display: none; }
+    .ops-table td .button { width: 100%; min-height: 44px; justify-content: center; }
+    .ops-table .package-total, .ops-table .package-total::before { text-align: left; }
+    /* Pedidos: número y estado en la primera línea. */
+    .package-table td[data-label="Pedido"] { order: 1; }
+    .package-table td[data-label="Estado"] { order: 2; justify-self: end; text-align: right; }
+    .package-table td[data-label="Estado"]::before { text-align: right; }
+    .package-table td[data-label="Fecha"] { order: 3; }
+    .package-table td[data-label="Total"] { order: 4; }
+    .ops-table.package-table td[data-label="Persona"] { order: 5; grid-column: auto; }
+    .package-table td[data-label="Unidades"] { order: 6; }
+    .package-table td[data-label="Detalle"] { order: 7; }
+    /* Textos largos (dirección) a todo el ancho. */
+    .ops-table td[data-label="Dirección de envío"],
+    .ops-table td[data-label="Producto"],
+    .ops-table td[data-label="Artículo"],
+    .ops-table td[data-label="Persona"],
+    .ops-table td[data-label="Detalle del evento"] { grid-column: 1 / -1; }
+
+    /* ---------- Panel: indicadores de dos en dos ---------- */
+    .ops-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .ops-kpis .panel { grid-template-columns: minmax(0, 1fr); gap: 6px; min-height: 0; padding: 14px 12px; }
+    .ops-kpis .kpi-icon { width: 30px; height: 30px; border-radius: 9px; }
+    .ops-kpis .kpi-icon .icon { width: 16px; height: 16px; }
+    .ops-kpis .kpi-label { font-size: .78rem; line-height: 1.25; }
+    .ops-kpis .ops-value { font-size: 1.45rem; }
+    /* El valor del inventario va al final y a todo el ancho: no deja huecos. */
+    .ops-kpis .overview-feature, .ops-kpis .kpi-featured { grid-column: 1 / -1; order: 10; grid-template-columns: auto minmax(0, 1fr); }
+
+    /* KPI: icono arriba, texto debajo, sin superponerse. */
+    .ops-kpis .kpi-icon { grid-row: auto; }
+    .ops-kpis .kpi-label { align-self: start; text-align: left; }
+    .ops-kpis .kpi-mini-track { grid-column: 1; }
+    .ops-kpis .kpi-featured .kpi-mini-track, .ops-kpis .overview-feature .kpi-mini-track { grid-column: 1 / -1; }
+
+    /* ---------- Empaquetador: hoja inferior cerrada con resumen ---------- */
+    .packing-summary-head .packing-summary-mini { display: block; margin-top: 2px; font-size: .8rem; font-weight: 600; opacity: .85; }
+    .packing-summary-chevron { font-size: 1.3rem; line-height: 1; transition: transform 200ms ease; }
+    .packing-summary-card:not(.is-collapsed) .packing-summary-chevron { transform: rotate(180deg); }
+    .packing-summary-card { top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); overflow-y: auto; }
+
+    /* ---------- Escáner de QR más a mano ---------- */
+    .qr-scan-cta { margin-block: 4px 16px; padding: 14px; }
+    .qr-scan-cta .field-help { display: none; }
+    .qr-scan-cta .button { min-height: 48px; }
+    .qr-camera-dialog { width: calc(100vw - 16px); max-width: none; margin: auto; padding: 14px; border-radius: 16px; }
+
+    /* ---------- Detalle del pedido ---------- */
+    .package-timeline { gap: 6px; font-size: .74rem; }
+    .management-grid { gap: 12px; }
+    .management-grid .button { width: 100%; min-height: 48px; }
+
+    /* ---------- Botones y enlaces cómodos para el dedo ---------- */
+    .button { min-height: 44px; }
+    .sidebar-link { min-height: 46px; }
+}
+
+/* El importe del indicador destacado debe leerse sobre el fondo verde (todas las pantallas). */
+.ops-kpis .kpi-featured .ops-value, .ops-kpis .overview-feature .ops-value { color: #fff; }
+
+/* Los botones Cuadrícula / Lista tienen texto: no caben en 40 px y se solapaban. */
+.catalog-view-toggle button { width: auto; min-width: 40px; padding-inline: 12px; white-space: nowrap; }
+
+/* ---------- Modo oscuro: contraste de botones secundarios y avisos ----------
+   En el iPhone con modo oscuro, "Cerrar" y "Limpiar" (verde oscuro sobre fondo
+   oscuro) casi no se leían, y el ✓ del aviso de éxito apenas se veía. */
+:root[data-theme=dark] .button-secondary { border-color: #3d5a4a; color: #a5e0b7; background: var(--surface); }
+:root[data-theme=dark] .button-secondary:hover { border-color: #5f8f73; color: #c9f0d5; background: #203b2b; }
+:root[data-theme=dark] .toast-stack .message::before { color: #0f1f16; background: #a5e0b7; }
+:root[data-theme=dark] .toast-stack .message-error::before { color: #3d2824; background: #ffb7aa; }
