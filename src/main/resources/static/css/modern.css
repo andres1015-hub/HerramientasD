@@ -448,7 +448,8 @@ body { color: var(--ink); }
 .drawer-overlay { position: fixed; inset: 0; z-index: 28; border: 0; background: rgb(9 23 17 / .56); }
 .skeleton-active .page-content { opacity: .55; }
 .skeleton-active .ops-table tbody { animation: skeleton-pulse 900ms ease-in-out infinite alternate; }
-html.js-anim main { animation: page-enter 220ms var(--ease-out) both; }
+/* "backwards" y no "both": al terminar no deja un transform en <main>, que rompería los elementos position: fixed (hoja inferior del empaquetador). */
+html.js-anim main { animation: page-enter 220ms var(--ease-out) backwards; }
 html.js-anim .home-route, html.js-anim .home-service-card, html.js-anim .page-hero { animation: page-enter 240ms var(--ease-out) both; }
 html.js-anim .home-illustration { animation: illustration-float 4200ms ease-in-out infinite; transform-origin: 50% 50%; }
 .service-card { border-radius: var(--radius); box-shadow: var(--shadow-sm); }
