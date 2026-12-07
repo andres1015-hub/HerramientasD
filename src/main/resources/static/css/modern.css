@@ -216,8 +216,9 @@ body { color: var(--ink); }
 .registration-form .form-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .account-options label { border-radius: 12px; }
 .password-field { position: relative; }
-.password-field > input { padding-right: 62px; }
-.password-toggle { position: absolute; right: 4px; bottom: 4px; width: 42px; height: 40px; border: 0; border-radius: 8px; color: var(--muted); background: transparent; cursor: pointer; }
+/* El botón dice "Mostrar"/"Ocultar": su ancho depende del texto y el campo deja sitio suficiente (antes 42 px fijos y el texto se salía del campo). */
+.password-field > input { padding-right: 96px; }
+.password-toggle { position: absolute; right: 4px; bottom: 4px; width: auto; min-width: 42px; height: 40px; padding-inline: 12px; border: 0; border-radius: 8px; color: var(--muted); background: transparent; font-size: .8rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .password-toggle:hover { color: var(--brand-700); background: var(--brand-50); }
 .input-counter { display: flex; justify-content: flex-end; color: var(--muted); font-size: .72rem; font-variant-numeric: tabular-nums; }
 .login-form [data-submit-spinner] { display: none; width: 17px; height: 17px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }

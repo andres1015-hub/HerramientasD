@@ -26,6 +26,20 @@
     .ops-filters .button { min-height: 44px; }
     .ops-filters > .field:only-of-type,
     .ops-filters > .field:first-child:nth-last-child(3) { grid-column: 1 / -1; }
+    /* Usuarios (3 campos + 2 botones): la búsqueda arriba y los botones juntos. */
+    .ops-filters:not(:has(.date-range)) > .field:first-child:nth-last-child(5) { grid-column: 1 / -1; }
+    /* Auditoría: el DNI no queda solo en media fila. */
+    .ops-filters > .field:nth-child(3):nth-last-child(4):not(.date-range) { grid-column: 1 / -1; }
+
+    /* Catálogo: filtros en rejilla; Buscar y Limpiar juntos, vista a todo el ancho. */
+    .ops-filters.catalog-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+    .catalog-toolbar > .search-field,
+    .catalog-toolbar > .filter-toggle,
+    .catalog-toolbar > .catalog-view-toggle { grid-column: 1 / -1; }
+    .catalog-toolbar > .filter-toggle { order: 1; }
+    .catalog-toolbar > .button { order: 2; width: 100%; justify-content: center; }
+    .catalog-toolbar > .catalog-view-toggle { order: 3; }
+    .catalog-toolbar .catalog-view-toggle button { flex: 1; }
 
     /* ---------- Tablas como tarjetas compactas ---------- */
     .table-scroll { overflow: visible; }
@@ -64,6 +78,9 @@
     .ops-table td[data-label="Artículo"],
     .ops-table td[data-label="Persona"],
     .ops-table td[data-label="Detalle del evento"] { grid-column: 1 / -1; }
+    /* Usuarios: misma tarjeta que el resto (etiqueta arriba, valor debajo). */
+    .ops-table.users-table td { display: block; padding: 0; border: 0; }
+    .ops-table.users-table td::before { display: block; }
 
     /* ---------- Panel: indicadores de dos en dos ---------- */
     .ops-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
