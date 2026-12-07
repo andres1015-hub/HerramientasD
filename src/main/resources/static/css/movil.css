@@ -108,3 +108,11 @@
 
 /* Los botones Cuadrícula / Lista tienen texto: no caben en 40 px y se solapaban. */
 .catalog-view-toggle button { width: auto; min-width: 40px; padding-inline: 12px; white-space: nowrap; }
+
+/* ---------- Modo oscuro: contraste de botones secundarios y avisos ----------
+   En el iPhone con modo oscuro, "Cerrar" y "Limpiar" (verde oscuro sobre fondo
+   oscuro) casi no se leían, y el ✓ del aviso de éxito apenas se veía. */
+:root[data-theme=dark] .button-secondary { border-color: #3d5a4a; color: #a5e0b7; background: var(--surface); }
+:root[data-theme=dark] .button-secondary:hover { border-color: #5f8f73; color: #c9f0d5; background: #203b2b; }
+:root[data-theme=dark] .toast-stack .message::before { color: #0f1f16; background: #a5e0b7; }
+:root[data-theme=dark] .toast-stack .message-error::before { color: #3d2824; background: #ffb7aa; }
