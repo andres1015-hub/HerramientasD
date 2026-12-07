@@ -68,4 +68,11 @@ class ConfiguracionRenderTests {
         assertEquals("postgres", env.getProperty("spring.datasource.username"));
         assertEquals("", env.getProperty("app.url-publica"));
     }
+
+    @Test
+    void lasTildesDeLosValoresPorDefectoSeLeenBien() throws IOException {
+        // Spring Boot lee application.properties como ISO-8859-1.
+        assertEquals("Dirección pendiente de registro",
+                entorno(Map.of()).getProperty("app.admin-inicial.direccion"));
+    }
 }
